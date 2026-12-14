@@ -1,0 +1,23 @@
+% Shared look for the slide tables: Arial, booktabs rules, tinted highlight rows.
+\ProvidesPackage{slide_table}
+\RequirePackage{fontspec,xcolor,colortbl,booktabs,array,relsize}
+\setmainfont{Arial}
+
+\definecolor{ink}{HTML}{222222}
+\definecolor{muted}{HTML}{7F7776}
+\definecolor{tint}{HTML}{F5DEDE}
+
+\arrayrulecolor{black}
+\setlength{\heavyrulewidth}{1.5pt}
+\setlength{\lightrulewidth}{0.75pt}
+\setlength{\cmidrulewidth}{0.75pt}
+\setlength{\aboverulesep}{0pt}
+\setlength{\belowrulesep}{0pt}
+\setlength{\tabcolsep}{12pt}
+\renewcommand{\arraystretch}{1.35}
+
+\newcommand{\hl}{\rowcolor{tint}}
+\newcommand{\sub}[1]{{\color{muted}\relscale{0.8}#1}}
+\newcommand{\R}{R\textsubscript{Δ}}
+
+\AtBeginDocument{\fontsize{18}{22}\selectfont\color{ink}}

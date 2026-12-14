@@ -20,3 +20,11 @@ Run the scripts in `experiments/` as modules from the repository root, for examp
 code ([Offline-RaM](https://github.com/lamda-bbo/Offline-RaM),
 [design-baselines](https://github.com/brandontrabucco/design-baselines)) in `.external/`. Figures
 and their source data are in `figures/`.
+
+## Paper, poster and talk
+
+- `paper/`: camera-ready sources and `camera_ready.pdf`.
+- `poster/`: `tectonic main.tex` (or `latexmk -xelatex main.tex`) builds `main.pdf`.
+- `slides/`: with Python 3.12 and `slides/requirements.txt` installed in a separate venv,
+  `python slides/src/build_deck.py` rebuilds `witness_rank_talk.pptx` on `base.pptx`;
+  `soffice --headless --convert-to pdf witness_rank_talk.pptx` exports the PDF.

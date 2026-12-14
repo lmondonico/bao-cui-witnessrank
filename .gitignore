@@ -2,6 +2,7 @@
 .venv*/
 venv*/
 .external/
+.tools/
 
 # Python caches and build outputs
 .cache/
@@ -40,10 +41,12 @@ __pycache__/
 *.safetensors
 *.joblib
 
-# Local-only material: manuscript sources, archived ICLR-only experiments, agent instructions
-/paper/
+# Archived experiments and local instructions
 /_archive/
 CLAUDE.md
+
+# Download bundles
+/slides.zip
 
 # Editors and operating systems
 .DS_Store

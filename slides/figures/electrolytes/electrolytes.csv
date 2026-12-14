@@ -1,0 +1,21 @@
+pool,model,test,solvent,measured
+carbonates,GeoMix,1,PC:DEC 1:3,5.4
+carbonates,GeoMix,2,PC:DEC 1:1,5.91
+carbonates,GeoMix,3,PC:DEC 3:1,5.62
+carbonates,GeoMix,4,PC,5.37
+carbonates,GeoMix,5,DEC,4.04
+carbonates,SMI-TED-IC,1,PC:DEC 1:1,5.91
+carbonates,SMI-TED-IC,2,PC:DEC 3:1,5.62
+carbonates,SMI-TED-IC,3,PC,5.37
+carbonates,SMI-TED-IC,4,PC:DEC 1:3,5.4
+carbonates,SMI-TED-IC,5,DEC,4.04
+ethers,GeoMix,1,DEGDEE,4.72
+ethers,GeoMix,2,DEE,4.37
+ethers,GeoMix,3,"1,2-DMB",1.93
+ethers,GeoMix,4,2-MeTHF,3.04
+ethers,GeoMix,5,THF,10.6
+ethers,SMI-TED-IC,1,"1,2-DMB",1.93
+ethers,SMI-TED-IC,2,THF,10.6
+ethers,SMI-TED-IC,3,2-MeTHF,3.04
+ethers,SMI-TED-IC,4,DEE,4.37
+ethers,SMI-TED-IC,5,DEGDEE,4.72

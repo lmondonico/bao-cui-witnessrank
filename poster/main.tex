@@ -1,0 +1,155 @@
+% !TeX program = xelatex
+% Workshop poster: portrait, 610 mm wide by 850 mm high.
+\documentclass{article}
+\usepackage[paperwidth=610mm,paperheight=850mm,margin=0mm]{geometry}
+\usepackage{iftex,graphicx,xcolor,booktabs}
+% Use the uploaded SVG sources with bundled vector exports. No shell escape is
+% needed for the default build. Regenerate the exports after editing an SVG
+% with scripts/export_svg.py, or enable Inkscape export in the svg package.
+\newif\ifsvgavailable
+\IfFileExists{svg.sty}{\svgavailabletrue}{\svgavailablefalse}
+\ifsvgavailable
+  \usepackage[inkscape=false,inkscapelatex=false,usetransparent=false]{svg}
+  \newcommand{\vectorfigure}[2]{\includesvg[width=#1]{figures/#2}}
+\else
+  % Portable fallback for minimal TeX installations, including Tectonic.
+  \newcommand{\vectorfigure}[2]{\includegraphics[width=#1]{svg-inkscape/#2_svg-raw.pdf}}
+\fi
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[default]{lato}
+  \renewcommand{\familydefault}{\sfdefault}
+\else
+  \usepackage{fontspec}
+  \setmainfont{Lato-Regular.ttf}[Path=fonts/,BoldFont=Lato-Bold.ttf,ItalicFont=Lato-Italic.ttf,BoldItalicFont=Lato-BoldItalic.ttf]
+\fi
+\DeclareFontShape{OT1}{cmr}{m}{n}{<-> cmr10}{}
+\DeclareFontShape{OML}{cmm}{m}{it}{<-> cmmi10}{}
+\DeclareFontShape{OMS}{cmsy}{m}{n}{<-> cmsy10}{}
+\DeclareGraphicsExtensions{.pdf,.png,.jpg}
+\ifPDFTeX
+  \pdfminorversion=7
+\else
+  \AtBeginDvi{\special{pdf:minorversion 7}}
+\fi
+% Document metadata and print preferences are retained on every rebuild.
+\usepackage[pdfversion=1.7,unicode,hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Hard to Find, Easy to Fool: Witness Rank for Budgeted Scientific Verification},
+  pdfauthor={Luca Mondonico},
+  pdfsubject={Research poster for the NeurIPS 2026 AI for Science Workshop, Sydney},
+  pdfkeywords={witness rank, scientific verification, AI for Science, budgeted auditing, proxy models, NeurIPS 2026},
+  pdfcreator={},
+  pdfproducer={LaTeX},
+  pdflang={en-US},
+  pdfdisplaydoctitle=true,
+  pdfprintscaling=None
+}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\definecolor{Ink}{HTML}{201E23}
+\definecolor{Plum}{HTML}{432744}
+\definecolor{Secondary}{HTML}{434047}
+\definecolor{Hairline}{HTML}{C8BEC8}
+\definecolor{ResultWash}{HTML}{F1EBF2}
+\definecolor{SecondaryWash}{HTML}{F6F5F5}
+% One typographic scale for the entire poster. Lato is embedded by XeLaTeX.
+\newcommand{\type}[2]{\fontsize{#1}{#2}\selectfont}
+\newcommand{\sectionfont}{\type{38}{44}\bfseries\color{Plum}}
+\newcommand{\subfont}{\type{27}{32}\bfseries}
+\newcommand{\bodyfont}{\type{25}{31}}
+\newcommand{\captionfont}{\type{21.5}{26}\color{Secondary}}
+\newcommand{\findingfont}{\type{34}{39}\bfseries\color{Plum}}
+% All body rows share the same two columns and the same gutter.
+% Coordinates and lengths below are in millimetres from the top left.
+\newcommand{\outerX}{20}
+\newcommand{\innerX}{348}
+\newcommand{\leftW}{312}
+\newcommand{\rightW}{242}
+\newcommand{\wholeW}{570}
+\newcommand{\place}[3]{\put(#1,-#2){\makebox(0,0)[lt]{#3}}}
+\newcommand{\textbox}[4]{\place{#1}{#2}{\parbox[t]{#3mm}{%
+  \raggedright\color{Ink}\bodyfont\hyphenpenalty=10000\emergencystretch=1em #4\par}}}
+\newcommand{\leftcol}[2]{\textbox{\outerX}{#1}{\leftW}{#2}}
+\newcommand{\rightcol}[2]{\textbox{\innerX}{#1}{\rightW}{#2}}
+\newcommand{\fullrow}[2]{\textbox{\outerX}{#1}{\wholeW}{#2}}
+\newcommand{\sectionat}[2]{\fullrow{#1}{\sectionfont #2}}
+\newcommand{\ruleat}[1]{\place{\outerX}{#1}{\color{Hairline}\rule{\wholeW mm}{0.5mm}}}
+% Vector backgrounds have a subtle 3 mm corner radius.
+% To change their colors or radius, edit and run scripts/create_box_backgrounds.py.
+\newcommand{\wash}[3]{\place{14}{#1}{\includegraphics[width=582mm,height=#2mm]{assets/#3-box.pdf}}}
+\newcommand{\q}[1]{{\subfont #1\par}\vspace{2.6mm}}
+\newcommand{\highlight}[2]{{\findingfont #1\par}\vspace{2.5mm}{\bodyfont #2\par}}
+\newcommand{\brand}[5]{\place{#1}{#2}{\includegraphics[width=#3mm,height=#4mm,keepaspectratio]{logos/#5}}}
+\newcommand{\leftfigure}[2]{\place{\outerX}{#1}{\vectorfigure{\leftW mm}{#2}}}
+\newif\ifshowlablogos
+\showlablogosfalse
+
+\newcommand{\poster}{%
+  % Symmetrically reserved logo areas flank one centered title stack.
+  \brand{18}{22}{94}{41}{neurips}
+  \brand{499}{26}{93}{32}{stanford}
+  \textbox{105}{16}{400}{\centering\type{47}{61}\bfseries
+    Hard to Find, Easy to Fool:\\
+    Witness Rank for Budgeted Scientific Verification}
+  \fullrow{61}{\centering\type{25}{30}Luca Mondonico\textsuperscript{1}\quad Albert Luo\textsuperscript{2}\quad Yi Cui\textsuperscript{1}\quad Zhenan Bao\textsuperscript{1}}
+  \fullrow{75}{\centering\captionfont\textsuperscript{1}Stanford University\qquad \textsuperscript{2}Vmax}
+  \fullrow{95}{\centering\type{29}{34}\bfseries\color{Plum}We introduce \textit{witness rank} to measure the experimental cost of overturning a model's top choice.}
+  \ruleat{116}
+
+  \sectionat{125}{Problem and motivation}
+  \leftcol{149}{\q{Why aren't standard metrics enough?}
+    AI models can rank far more designs than experiments can evaluate. Prediction error and rank correlation summarize overall performance, but good scores do not guarantee that the top-ranked choice is best in the pool. They also do not quantify the experimental cost of challenging that choice.}
+  \rightcol{149}{\q{What would overturn the model's choice?}
+    The model's top-ranked design may perform worse in an experiment than a candidate it ranked lower. Finding just one candidate that beats the original choice by more than a specified margin is enough to overturn the recommendation.}
+
+  \ruleat{211.5}
+  \sectionat{220}{Our approach}
+  \leftfigure{246}{fig1_framework}
+  \leftcol{365}{\captionfont\textbf{(a)} The best measured gain, $L_B$, is a lower bound on the gap from the model's choice to the best-performing design among all candidates it ranked. \textbf{(b)} The third measurement is the first to clear the dashed threshold, so $R_{\Delta}=3$.}
+  \rightcol{246}{\q{What counts as a witness?}
+    Set a minimum improvement $\Delta$ and measure the model's top choice. A design that beats this measured score by more than $\Delta$ is a \textbf{witness}.\par\vspace{5mm}
+    \q{What does witness rank measure?}
+    $R_{\Delta}$ counts measurements up to the first witness, including the original choice. A budget $B$ succeeds if $R_{\Delta}\le B$.\par\vspace{4mm}
+    Test in model order, or use another fixed or adaptive policy that never accesses unmeasured outcomes.\par\vspace{4mm}
+    With noisy tests, the lower confidence bound on the gain must exceed $\Delta$ after accounting for all candidates tested.}
+
+  \ruleat{400}
+  \sectionat{409}{Results}
+  \fullrow{433}{\type{24.5}{31}We evaluated the method on four fully measured protein and DNA landscapes in 230 retrospective audits, including 30 runs of RaM-ListNet\textsuperscript{\hyperlink{ref:ram}{[1]}} and Conservative Objective Models (COMs)\textsuperscript{\hyperlink{ref:coms}{[2]}}. Each model ranked a held-out pool of 45,570--152,929 sequences without seeing their scores. We revealed one score at a time in rank order. A witness had to beat the model's choice by more than 0.05 standard deviations of the measured scores in its pool.}
+
+  % The fill extends just past the column edges so the text shares the main rails.
+  \wash{470}{42}{ResultWash}
+  \place{339.7}{477}{\color{Hairline}\rule{0.5mm}{30mm}}
+  \leftcol{478}{\highlight{3--5 measurements to the first witness}{Median by landscape, among the 228 audits in which a witness existed.}}
+  \rightcol{478}{\highlight{96.5\% by 64 measurements}{222 of all 230 audits found a witness within this budget.}}
+
+  \leftcol{520}{\subfont How quickly did the audit find a witness?}
+  \rightcol{520}{\subfont How did the four landscapes compare?}
+  \leftfigure{538}{fig2_audit}
+  \rightcol{538}{\input{tables/table1.tex}}
+  \leftcol{673}{\captionfont\textbf{(a)} First-witness ranks for audits with a witness. Diamonds mark medians. Some audits took over 100 tests. \textbf{(b)} Fraction of all audits finding a witness within $B$ measurements. Solid curves use model order; dashed curves give the exact random-order baseline.}
+  \rightcol{618}{\captionfont Recall@16 and @64 report the fraction of all audits that found a witness within budgets of 16 and 64 measurements, respectively. Median rank uses only audits with a witness.\par\vspace{4mm}
+    \textbf{The margin matters.} On avGFP, raising $\Delta$ from 0.05 to 0.5 standard deviations reduced the share of audits with a witness from 95\% to 10\%.\par\vspace{4mm}
+    \textbf{If no witness is found,} an additional independent uniform random sample with exact measurements gives an upper confidence bound on the fraction of witnesses in the pool. Optimality remains unproven.}
+
+  % A quieter background groups the follow-up findings beneath the primary evidence.
+  \wash{711}{116}{SecondaryWash}
+  \leftcol{720}{\q{Why did testing order matter?}
+    At 16 tests, model order found witnesses 1.7--8.6 times as often as random order. Shuffling just the top 1\% reduced success on three of four landscapes.\par\vspace{5mm}
+    \q{What if the ranking is highly accurate?}
+    In constructed rankings with Spearman correlation near 0.95 among the best measured designs, median ranks remained \textbf{2--4} when a witness existed.\par\vspace{4mm}
+    \textbf{Scope.} Small audit costs are empirical. Our constructed examples show that witness rank can grow with candidate-pool size.}
+  \rightcol{720}{\q{Which design should we return?}
+    With exact measurements, keep the best design tested, including the original choice. In 7,300 simulated campaigns, \textbf{82.9\% returned a strictly better design}. The rest kept the original.\par\vspace{5mm}
+    \parbox[t]{185mm}{\raggedright In a separate analysis of 248 selection failures, testing 256 designs in model order closed \textbf{72--87\% of the gap} to the best design in the pool, on average by landscape.}}
+  \place{540}{767}{\includegraphics[width=60mm]{assets/website-qr.pdf}}
+  \ruleat{830}
+  \leftcol{836}{\type{17}{20}\color{Secondary}NeurIPS 2026 AI for Science Workshop\enspace$\cdot$\enspace Sydney, 12 December 2026}
+  \rightcol{835}{\type{14.5}{17.5}\color{Secondary}\input{references.tex}}
+  \ifshowlablogos\brand{350}{832}{26}{11}{bao}\brand{385}{832}{32}{11}{cui}\fi
+}
+\AddToHook{shipout/foreground}{\setlength{\unitlength}{1mm}\poster}
+\begin{document}
+\null
+\end{document}
