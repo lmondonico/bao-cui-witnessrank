@@ -46,6 +46,41 @@ def check_audits():
     print("Table 1 agrees with the 230 saved audits.")
 
 
+def check_noise():
+    trials = pd.read_csv(data / "noise_trials.csv")
+    _, rows = table("noise")
+    assert (trials.candidates * trials.repeats_per_candidate == trials.measurements_per_trial).all()
+    assert (trials.optimal_trials + trials.suboptimal_trials == trials.audits * trials.trials_per_audit).all()
+    assert trials.repeats_per_candidate.eq(16).all() and trials.candidates.eq(8).all()
+    assert "eight highest-ranked candidates 16 times apiece" in tex
+    for row, counts in zip(rows, trials.itertuples(), strict=True):
+        rate = 1000 * counts.false_positives / counts.optimal_trials
+        recall = counts.detected_improvements / counts.suboptimal_trials
+        assert row[2:] == [f"{rate:.3f}", f"{recall:.3f}"], row
+    print("Table 4 agrees with the simulation counts for all six settings.")
+
+
+def check_campaigns():
+    counts = pd.read_csv(data / "campaign_counts.csv")
+    assert not counts.duplicated(["landscape", "policy", "T", "b"]).any()
+    assert (counts.improved + counts.tied + counts.worse == counts.campaigns).all()
+    assert counts.campaigns.sum() == 7300 and counts.campaigns @ counts["T"] == 36500
+    assert (counts.worse.sum(), counts.tied.sum()) == (1243, 8)
+    totals = counts.groupby(["landscape", "policy"]).sum(numeric_only=True)
+    recall = (totals.found_at_margin / totals.campaigns).unstack()
+    order = ["prefix_probe", "thompson", "batch_bo", "witness_local", "random"]
+    _, rows = table("policies")
+    for label, *rates in rows:
+        key = {"avGFP": "av_gfp", "TF-Bind-8": "tf_bind_8"}.get(label, label.lower())
+        assert rates == [f"{v:.3f}" for v in recall.loc[key, order]], label
+
+    refits = pd.read_csv(data / "refit_counts.csv")
+    assert set(refits.B) == {8, 16, 32, 64}
+    assert refits.groupby("B").comparisons.sum().eq(365).all()
+    assert f"{refits.worse.sum()} of {refits.comparisons.sum():,} cases" in tex.replace("{,}", ",")
+    print("Table 11 and the separate refit comparison agree with the counts by dataset and budget.")
+
+
 def check_lab():
     lab = pd.read_csv(data / "summary.csv").set_index("formulation")
     folds = pd.read_csv(data / "predictions.csv")
@@ -117,4 +152,6 @@ def check_lab():
 
 if __name__ == "__main__":
     check_audits()
+    check_noise()
+    check_campaigns()
     check_lab()

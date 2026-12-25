@@ -1,0 +1,7 @@
+condition,audits,trials_per_audit,candidates,repeats_per_candidate,measurements_per_trial,optimal_trials,false_positives,suboptimal_trials,detected_improvements
+gaussian_known_variance,180,200,8,16,128,22800,3,13200,6875
+gaussian_unknown_variance,180,200,8,16,128,22800,12,13200,6742
+heavy_tailed_t3_chebyshev,180,200,8,16,128,22800,1,13200,3145
+heavy_tailed_t3_gaussian_naive,180,200,8,16,128,22800,42,13200,6895
+biased_gaussian_uncorrected,180,200,8,16,128,22800,4878,13200,11020
+biased_gaussian_bound_corrected,180,200,8,16,128,22800,11,13200,6863

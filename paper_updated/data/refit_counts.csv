@@ -1,0 +1,17 @@
+landscape,B,comparisons,worse
+av_gfp,8,50,36
+av_gfp,16,50,36
+av_gfp,32,50,33
+av_gfp,64,50,32
+gb1,8,105,74
+gb1,16,105,60
+gb1,32,105,53
+gb1,64,105,43
+tf_bind_8,8,105,85
+tf_bind_8,16,105,85
+tf_bind_8,32,105,82
+tf_bind_8,64,105,83
+trpb,8,105,51
+trpb,16,105,36
+trpb,32,105,28
+trpb,64,105,23

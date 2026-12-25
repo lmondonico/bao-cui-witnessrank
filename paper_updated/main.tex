@@ -112,7 +112,7 @@ while having little effect on average test accuracy~\citep{smith2006optimizer,ga
 
 The best candidate in a large pool can be \emph{hard to find} even with exact measurements
 because the laboratory can test only part of the pool. If a learned proxy is \emph{easy to fool},
-an exact search for its maximum can select an inferior candidate (Figure~\ref{fig:framework}a).
+an exact search for its maximum can select an inferior candidate (Figure~\ref{fig:framework}a--b).
 One measured improvement over the model's first choice establishes this error without
 requiring the laboratory to find the pool optimum.
 We call the first choice the \emph{nomination} and any candidate that improves on it a
@@ -192,11 +192,11 @@ conductivity measurement or the validation accuracy of a trained network.
 The model predicts these scores without access to the pool's labels.
 Let $\xstar$ maximize the trusted score and let $\xhstar$ maximize the prediction.
 
-Figure~\ref{fig:framework}a distinguishes two sources of error. On the left,
-a search algorithm $A$ evaluates the trusted score directly but stops at
-$x_{A,f}$ before finding $\xstar$. On the right, the search finds $\xhstar$,
-yet the proxy ranks it above a candidate with a higher trusted score. The
-respective losses in trusted score are
+Figure~\ref{fig:framework} illustrates two ways to miss the best candidate.
+A search algorithm $A$ that measures only part of the pool can return
+$x_{A,f}$ before reaching $\xstar$ (panel~a). Even if we find the exact
+maximum of the proxy, the candidate $\xhstar$ it selects can have a lower
+trusted score than $\xstar$ (panel~b). The corresponding losses are
 \begin{equation}
   \underbrace{\ghard(A)= f(\xstar)-f(x_{A,f})}_{\text{search error}}
   \qquad
@@ -208,14 +208,13 @@ of the same proxy leaves the selection regret unchanged.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\linewidth]{figures/fig1_framework.png}
-  \caption{\textbf{Two sources of error in a search for the best candidate.}
-  \emph{(a)} Limited search can miss the true maximum (left). Maximizing a proxy
-  can also select the wrong candidate (right). The orange point marks the best
-  tested candidate. Its measured gain $L_B$ gives a lower bound on
-  selection regret. \emph{(b)} Each probe tests the candidate at predicted rank $r$.
-  Among the first three tests (shaded), only the third exceeds the dashed
-  threshold of 0.05 standard deviations above the first score, so $R_\Delta=3$.}
+  \includegraphics[width=\linewidth]{figures/fig1_framework.pdf}
+  \caption{\textbf{Search error, selection regret and witness rank in a pool of seven candidates.}
+  \emph{(a)} A search restricted to candidates 3--5 selects candidate 4 and misses the
+  optimum at 6. \emph{(b)} The proxy ranks candidate 2 first even though its measured
+  score is only 0.50. \emph{(c)} Testing in predicted order gives scores of 0.50,
+  0.15 and 0.72 in the first three tests (shaded). With a margin of 0.10,
+  the third test is the first to exceed 0.60, so $R_\Delta=3$.}
   \label{fig:framework}
 \end{figure}
 
@@ -234,9 +233,10 @@ witness rank
   \label{eq:witness-rank}
 \end{equation}
 We set $\wrankd=\infty$ if the pool contains no witness and write
-$\wrank=R_0$ when any strict improvement counts. As Figure~\ref{fig:framework}b illustrates,
-a later candidate can yield a larger gain without changing the witness rank. For a set $S_B$ of $B$ tested candidates including the
-nomination, the largest measured gain is
+$\wrank=R_0$ when any strict improvement counts. In
+Figure~\ref{fig:framework}c the sixth test yields a larger gain than the
+third, but the witness rank remains three. For a set $S_B$ of $B$ tested
+candidates including the nomination, the largest measured gain is
 \begin{equation}
   \LB=\max_{x\in S_B} f(x)-f(\xhstar).
   \label{eq:certificate}
@@ -607,13 +607,14 @@ a better network on 195 (Figure~\ref{fig:replacement}b).
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\linewidth]{figures/fig_replacement.png}
-  \caption{\textbf{The more accurate predictor improved the best result in
-  fewer than half the comparisons in every group.} Bars compare equally long
-  shortlists with the incumbent's on splits where the new predictor led all
-  four original models in held-out $R^2$. Numbers give split counts.
+  \includegraphics[width=\linewidth]{figures/fig_replacement.pdf}
+  \caption{\textbf{The more accurate predictor found a better candidate
+  in fewer than half the splits in each comparison.} Each row includes
+  only splits where the new predictor led all four original models in held-out
+  $R^2$ (counts in parentheses). Percentages compare the best held-out
+  score on the new shortlist with that on the incumbent's equally long shortlist.
   \emph{(a)} A four-model ensemble on each sequence dataset.
-  \emph{(b)} Two network predictors evaluated separately against the same incumbents.}
+  \emph{(b)} Two new predictors in network search.}
   \label{fig:replacement}
 \end{figure}
 
@@ -773,8 +774,8 @@ Uncorrected systematic bias led to false claims of improvement in 21.4\% of tria
 where the nomination was optimal
 (Table~\ref{tab:noise}). Correcting for a known bound on the bias reduced that rate to less than
 one per thousand and gave almost the same recall as Gaussian noise with known variance (0.520
-versus 0.521). We evaluated each setting on 180 controlled top-eight audits, with 200 trials per
-audit and 128 measurements per candidate. Under heavy-tailed Student-$t_3$ noise, Chebyshev's
+versus 0.521). For each noise setting, we ran 200 trials on each of 180 simulated audits.
+In each trial we measured the eight highest-ranked candidates 16 times apiece. Under heavy-tailed Student-$t_3$ noise, Chebyshev's
 inequality~\citep[Chapter~4]{wasserman2004all} gives a valid but conservative bound. The Gaussian
 bound had a low observed error rate in this setting, but its guarantee no longer applies.
 
@@ -848,7 +849,7 @@ Dataset & \colhead{Mean witness}{fraction} & 16 draws & 64 draws & 16 draws & 64
 avGFP     & 0.141 & 0.338 & 0.218 & 99.16 & 97.45 \\
 GB1       & 0.013 & 0.189 & 0.065 & 99.95 & 99.88 \\
 TF-Bind-8 & 0.021 & 0.200 & 0.075 & 99.95 & 99.61 \\
-TrpB      & 0.076 & 0.250 & 0.130 & 99.62 & 99.46 \\
+TrpB      & 0.076 & 0.249 & 0.130 & 99.62 & 99.46 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -924,7 +925,7 @@ the nomination as test one.}
 Dataset & Model & Splits & \colhead{Mean regret}{[95\% interval]} & Median & Max. & \colhead{Recall by}{test 8} \\
 \midrule
 TF-Bind-8 & pairwise ridge & 15 & 0.037 \ci{.032}{.043} & 3 & 11 & 0.933 \\
-TF-Bind-8 & ExtraTrees     & 15 & 0.102 \ci{.071}{.137} & 2 & 17 & 0.933 \\
+TF-Bind-8 & ExtraTrees     & 15 & 0.101 \ci{.071}{.137} & 2 & 17 & 0.933 \\
 TF-Bind-8 & ranking        & 15 & 0.049 \ci{.035}{.066} & 3 & 43 & 0.733 \\
 TF-Bind-8 & conservative   & 15 & 0.076 \ci{.047}{.111} & 5 & 48 & 0.667 \\
 \midrule
@@ -934,7 +935,7 @@ TrpB & ranking        & 15 & 0.702 \ci{.615}{.787} & 3 & 8 & 1.000 \\
 TrpB & conservative   & 15 & 0.924 \ci{.823}{.982} & 3 & 26 & 0.667 \\
 \midrule
 GB1 & pairwise ridge & 15 & 0.406 \ci{.318}{.494} & 2 & 23 & 0.867 \\
-GB1 & ExtraTrees     & 15 & 0.869 \ci{.690}{1.084} & 5 & 14 & 0.867 \\
+GB1 & ExtraTrees     & 15 & 0.869 \ci{.689}{1.084} & 5 & 14 & 0.867 \\
 GB1 & ranking        & 15 & 1.352 \ci{1.203}{1.513} & 3 & 5 & 1.000 \\
 GB1 & conservative   & 15 & 1.053 \ci{.756}{1.389} & 2 & 34 & 0.867 \\
 \midrule
@@ -1005,7 +1006,7 @@ the nomination.
 \paragraph{Trained models.}
 We measure agreement near the optimum by the Spearman correlation within the top 1\% of candidates
 by trusted score, $\rho_{\mathrm{tail}}$. Across 525 model and split combinations, the highest mean
-validation correlation rose from 0.383 to 0.402 when we expanded the baseline set of five to seven
+validation correlation rose from 0.383 to 0.401 when we expanded the baseline set of five to seven
 families per dataset. We added ridge fits that give the top tenth of training scores more weight,
 equal-weight ensembles of standardized predictions, and ridge fits on frozen ESM-2 protein
 embeddings~\citep{lin2023evolutionary} for GB1 and avGFP. An ensemble fitted to the
@@ -1018,9 +1019,9 @@ We tuned the mixture on each validation split for target correlations of 0.2, 0.
 using 30 noise draws per target and dataset. At the highest target, GB1 showed the largest
 drop in mean correlation from validation to selection (0.965 to 0.902). The two correlations
 were close on avGFP (0.950 and 0.948), TF-Bind-8 (0.950 and 0.953) and TrpB (0.949 and 0.946).
-Global Spearman correlation on the selection pool reached at least 0.996 and normalized
-discounted cumulative gain at 1\% reached at least 0.989.
-The 600 noise draws produced 8{,}250 rankings across splits. Table~\ref{tab:quality} reports
+At this target, the lowest dataset means were 0.996 for global Spearman
+correlation and 0.989 for normalized discounted cumulative gain at 1\%.
+Across all targets, the 600 noise draws produced 8{,}250 rankings across splits. Table~\ref{tab:quality} reports
 results for rankings with high correlation in the selection pool. Only these artificial rankings
 use the measured selection scores to order candidates.
 
@@ -1135,9 +1136,8 @@ Dataset & \colhead{Margin}{(SD)} & \colhead{Fraction with}{a witness} & Median &
 \section{Testing policies and regret}
 \label{app:repair}
 
-The first witness need not be the best candidate a laboratory can find within its
-budget. We compared testing policies by how often they found a witness and how much
-of the nomination's regret they removed.
+Because a later candidate can improve on the first witness, we compared how often
+each testing policy found a witness and how much regret it removed.
 
 \paragraph{Fixed policies.}
 All five policies tested the nomination first and each candidate at most once. We compared
@@ -1157,18 +1157,18 @@ onward, predicted order removed the most regret at every budget studied (Figure~
 \end{figure}
 
 \paragraph{Regret reduction at larger budgets.}
-We tested the top 256 candidates for a separate set of 248 suboptimal nominations. The mean fraction
-of regret removed was 0.866 on TF-Bind-8, 0.831 on avGFP, 0.802 on GB1 and 0.724 on TrpB
-(Figure~\ref{fig:repair}). We compared predicted and random order on the same nominations
-and resampled splits within each dataset.
+Across 248 suboptimal nominations, testing the top 256 candidates removed
+86.6\% of regret on TF-Bind-8, 83.1\% on avGFP, 80.2\% on GB1 and 72.4\% on TrpB
+(Figure~\ref{fig:repair}). We compared each ranking with 20 random orders
+of the same pool, keeping the nomination first.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.96\linewidth]{figures/figA_certified_repair.png}
+  \includegraphics[width=0.94\linewidth]{figures/figA_certified_repair.png}
   \caption{\textbf{Predicted order removed more regret than random sampling on all four datasets.}
-  \emph{(a)} Mean $\LB/\gver$ in predicted order. \emph{(b)} Difference in this fraction
-  between predicted and random order at $B=256$, paired by nomination.
-  Bands and bars show 95\% bootstrap intervals.}
+  \emph{(a)} Mean $\LB/\gver$ with 95\% bootstrap intervals.
+  \emph{(b)} Mean gain over random order at $B=256$ with 95\% $t$ intervals
+  across splits. We paired results by nomination and averaged within each split.}
   \label{fig:repair}
 \end{figure}
 
@@ -1188,13 +1188,13 @@ adaptive policy gave the largest mean improvement $\LB$ for every dataset and sc
 At zero margin, 82.86\% of campaigns improved on the nomination.
 
 \paragraph{Effect of retaining the nomination.}
-The nomination outperformed every new candidate in 1{,}243 campaigns and tied for best
-in eight more on TF-Bind-8. Discarding it made outcomes worse in 14.1\% of batch BO
-campaigns on GB1 and 11.9\% on TrpB, compared with 4.1\% and 1.0\% when following the
-original ranking. In a separate comparison of 1{,}008 outcomes, refitting the model and
-excluding tested candidates increased mean regret at every budget on every
-dataset. Keeping the best measured candidate would have prevented all 840
-cases in which the outcome after refitting fell below the nomination.
+The nomination outperformed every new candidate in 1{,}243 campaigns and tied
+for best in eight more, all on TF-Bind-8. Discarding it reduced the best score
+in 14.0\% of batch BO campaigns on GB1 and 11.9\% on TrpB, compared with
+4.0\% and 1.0\% in predicted order. In a separate comparison across 365 audits
+at four budgets (8, 16, 32 and 64 tests), a new recommendation from a refitted
+model scored below the original nomination in 840 of 1{,}460 cases. Keeping the
+best measured candidate would have avoided all of these losses.
 
 \begin{table}[H]
 \caption{\textbf{Recall at matched budgets across 7{,}300 campaigns.}
@@ -1210,9 +1210,9 @@ with the highest fraction of campaigns finding a witness at $\Delta=0.05\,\mathr
 Dataset & Fixed ranking & Thompson sampling & Batch BO & Local search & Random \\
 \midrule
 avGFP     & 0.905 & 0.875 & 0.870 & \textbf{0.925} & 0.630 \\
-GB1       & \textbf{0.945} & 0.933 & 0.860 & 0.941 & 0.219 \\
+GB1       & \textbf{0.945} & 0.933 & 0.860 & 0.940 & 0.219 \\
 TF-Bind-8 & 0.905 & 0.979 & \textbf{0.981} & 0.921 & 0.231 \\
-TrpB      & 0.991 & \textbf{0.993} & 0.881 & 0.991 & 0.279 \\
+TrpB      & 0.990 & \textbf{0.993} & 0.881 & 0.990 & 0.279 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1670,12 +1670,13 @@ DEE        & 4.37 & 10.79 & 2 &  7.98 & 3 \\
 \section{Pool size and witness rank}
 \label{app:scaling}
 
-To examine how the cost of finding an improvement varies with pool size,
-we measured witness rank at zero margin on nested subsets of TF-Bind-8,
-TrpB and GB1 ranging from 1{,}000 to 152{,}929 sequences
-(Figure~\ref{fig:scaling}). Of 840 rankings, 817 contained a witness and
-805 revealed one within 64 tests. In the three full pools, every ranking
-revealed a witness within 64 tests.
+With a fixed budget, a laboratory can test a smaller fraction of a larger
+pool. To see whether this makes a first improvement harder to find, we
+compared witness ranks for the same four models on nested subsets
+of TF-Bind-8, TrpB and GB1, from 1{,}000 candidates up to the full selection
+pool for each dataset (Figure~\ref{fig:scaling}). At zero margin, 817 of
+840 rankings contained a witness and 805 revealed one within 64 tests.
+All 180 rankings of the full pools revealed a witness within that budget.
 
 \begin{figure}[H]
   \centering

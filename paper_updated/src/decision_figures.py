@@ -38,31 +38,30 @@ def replacements():
         ("Protein and DNA", ["TF-Bind-8", "TrpB", "GB1"]),
         ("Network search", ["Network ensemble", "TabICLv2"]),
     ]
-    fig, axes = plt.subplots(1, 2, sharey=True, figsize=(11.6, 4.4),
-                             gridspec_kw={"width_ratios": [3, 2], "wspace": 0.10})
-    fig.subplots_adjust(bottom=0.30)
+    fig, axes = plt.subplots(2, 1, sharex=True, figsize=(11, 5.4),
+                             gridspec_kw={"height_ratios": [3, 2], "hspace": .50})
+    fig.subplots_adjust(left=.22, right=.98, top=.92, bottom=.26)
     for ax, (title, rows) in zip(axes, panels, strict=True):
         panel = counts.loc[rows]
         totals = panel.sum(axis=1)
-        x = np.arange(len(rows))
-        bottom = np.zeros(len(rows))
-        for outcome, color in [("Better", "#207462"), ("Equal", "#D4DAE0"), ("Worse", "#AD512C")]:
-            heights = (100 * panel[outcome] / totals).to_numpy()
-            bars = ax.bar(x, heights, width=.70, bottom=bottom, color=color, label=outcome)
-            ax.bar_label(bars, labels=panel[outcome].tolist(), label_type="center",
-                         fontsize=14, color="black" if outcome == "Equal" else "white", weight="bold")
-            bottom += heights
-        ax.set_title(title, pad=9)
-        labels = [("Ensemble" if name == "Network ensemble" else name) + f"\n({total} splits)"
-                  for name, total in totals.items()]
-        ax.set_xticks(x, labels)
-        ax.xaxis.set_minor_locator(NullLocator())
-        ax.set_xlim(-.55, len(rows) - .45)
-        ax.set_ylim(0, 100)
-    axes[0].set_ylabel("Share of splits (%)")
+        y = np.arange(len(rows))
+        left = np.zeros(len(rows))
+        for outcome, color in [("Better", "#1F5987"), ("Equal", "white"), ("Worse", "#F4B875")]:
+            pct = (100 * panel[outcome] / totals).to_numpy()
+            bars = ax.barh(y, pct, height=.69, left=left, color=color, label=outcome, lw=1.2)
+            ax.bar_label(bars, labels=[f"{x:.1f}" for x in pct], label_type="center",
+                         fontsize=14, color="white" if outcome == "Better" else "black")
+            left += pct
+        labels = [("Ensemble" if name == "Network ensemble" else name) + f" ({n})"
+                  for name, n in totals.items()]
+        ax.set_yticks(y, labels)
+        ax.yaxis.set_minor_locator(NullLocator())
+        ax.set(xlim=(0, 100), ylim=(len(rows) - .46, -.54))
+        ax.set_title(title, pad=8)
+    axes[1].set_xlabel("Share of splits (%)")
     fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncols=3, fontsize=14)
     origin_style.panel_labels(axes)
-    origin_style.save(fig, FIG / "fig_replacement", None, formats=("png",))
+    origin_style.save(fig, FIG / "fig_replacement", None, formats=("pdf", "png"))
 
 
 if __name__ == "__main__":
