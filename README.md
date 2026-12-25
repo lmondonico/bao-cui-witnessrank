@@ -24,10 +24,9 @@ The network report reads the saved scores for all six predictors. It gives held-
 
 ## Rebuild the figures
 
-These commands redraw all eleven figures in `paper_updated/figures/`. Figure 1 uses an illustrative seven-candidate example. Figures 2–11 use the saved study results.
+Figure 1 is the original workshop schematic. These commands redraw Figures 2–11 from the saved study results.
 
 ```bash
-python -m paper_updated.src.framework
 python -m paper_updated.src.paper_figures
 python -m paper_updated.src.electrolyte_figures
 python -m paper_updated.src.decision_figures

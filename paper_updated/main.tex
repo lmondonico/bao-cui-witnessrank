@@ -112,7 +112,7 @@ while having little effect on average test accuracy~\citep{smith2006optimizer,ga
 
 The best candidate in a large pool can be \emph{hard to find} even with exact measurements
 because the laboratory can test only part of the pool. If a learned proxy is \emph{easy to fool},
-an exact search for its maximum can select an inferior candidate (Figure~\ref{fig:framework}a--b).
+an exact search for its maximum can select an inferior candidate (Figure~\ref{fig:framework}a).
 One measured improvement over the model's first choice establishes this error without
 requiring the laboratory to find the pool optimum.
 We call the first choice the \emph{nomination} and any candidate that improves on it a
@@ -192,11 +192,11 @@ conductivity measurement or the validation accuracy of a trained network.
 The model predicts these scores without access to the pool's labels.
 Let $\xstar$ maximize the trusted score and let $\xhstar$ maximize the prediction.
 
-Figure~\ref{fig:framework} illustrates two ways to miss the best candidate.
+Figure~\ref{fig:framework}a illustrates two ways to miss the best candidate.
 A search algorithm $A$ that measures only part of the pool can return
-$x_{A,f}$ before reaching $\xstar$ (panel~a). Even if we find the exact
+$x_{A,f}$ before reaching $\xstar$ (left). Even if we find the exact
 maximum of the proxy, the candidate $\xhstar$ it selects can have a lower
-trusted score than $\xstar$ (panel~b). The corresponding losses are
+trusted score than $\xstar$ (right). The corresponding losses are
 \begin{equation}
   \underbrace{\ghard(A)= f(\xstar)-f(x_{A,f})}_{\text{search error}}
   \qquad
@@ -208,13 +208,15 @@ of the same proxy leaves the selection regret unchanged.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\linewidth]{figures/fig1_framework.pdf}
-  \caption{\textbf{Search error, selection regret and witness rank in a pool of seven candidates.}
-  \emph{(a)} A search restricted to candidates 3--5 selects candidate 4 and misses the
-  optimum at 6. \emph{(b)} The proxy ranks candidate 2 first even though its measured
-  score is only 0.50. \emph{(c)} Testing in predicted order gives scores of 0.50,
-  0.15 and 0.72 in the first three tests (shaded). With a margin of 0.10,
-  the third test is the first to exceed 0.60, so $R_\Delta=3$.}
+  \includegraphics[width=\linewidth]{figures/fig1_framework.png}
+  \caption{\textbf{How a measured improvement reveals a selection error.}
+  \emph{(a)} A limited search can miss the true maximum (left), and the proxy
+  can favor the wrong candidate (right). The best tested candidate (orange)
+  improves on the proxy's choice by $\LB$, a lower bound on selection regret.
+  \emph{(b)} Each probe measures the candidate at predicted rank $r$.
+  Of the first three tests (shaded), only the third clears the dashed threshold.
+  The margin $\Delta$ is 0.05 times the standard deviation (SD) of scores in the pool.
+  Vertical distances are schematic.}
   \label{fig:framework}
 \end{figure}
 
@@ -233,18 +235,18 @@ witness rank
   \label{eq:witness-rank}
 \end{equation}
 We set $\wrankd=\infty$ if the pool contains no witness and write
-$\wrank=R_0$ when any strict improvement counts. In
-Figure~\ref{fig:framework}c the sixth test yields a larger gain than the
-third, but the witness rank remains three. For a set $S_B$ of $B$ tested
+$\wrank=R_0$ when any strict improvement counts. In Figure~\ref{fig:framework}b,
+both the third and seventh candidates exceed the threshold, but only the
+first crossing determines the witness rank, $\wrankd=3$. For a set $S_B$ of $B$ tested
 candidates including the nomination, the largest measured gain is
 \begin{equation}
   \LB=\max_{x\in S_B} f(x)-f(\xhstar).
   \label{eq:certificate}
 \end{equation}
 With \hyperref[sec:exact]{exact measurements}, the best tested score lies between the nomination's
-score and the pool maximum, so $0\leq\LB\leq\gver$. For a fixed order,
-$\LB>\Delta$ exactly when $\wrankd\leq B$. Finding no witness within the
-budget leaves open the possibility that one occurs later in the ranking
+score and the pool maximum, so $0\leq\LB\leq\gver$. Testing the first $B$
+candidates certifies a gain $\LB>\Delta$ if and only if (iff) $B\geq\wrankd$.
+Finding no witness within the budget leaves open the possibility that one occurs later in the ranking
 (Appendix~\ref{app:proofs}).
 
 Repeated evaluations can distinguish a genuine gain from measurement noise
@@ -535,7 +537,7 @@ ranked the most conductive formulation first, so it had no witness.
   Each panel shows the nine measured conductivities in predicted order.
   Shading marks the shortlist. The colored bar and dashed line mark the
   first choice, and the black bar marks the first improvement at rank $R$,
-  if any. Ratios give PC:DEC by volume.}
+  if any. Ratios give PC:DEC by volume. Appendix~\ref{app:wetlab} lists the solvent names.}
   \label{fig:electrolyte}
 \end{figure}
 
@@ -693,6 +695,7 @@ Symbol & Definition \\
 \midrule
 \multicolumn{2}{@{}l}{\textbf{Candidate rankings and experimental outcomes}} \\
 $\cX,\ N$ & Candidate pool and its size $N=|\cX|$. \\
+$r,\ x_{(r)}$ & Position in the testing order and the candidate at that position. \\
 $f(x),\ \fhat(x)$ & Measured and predicted scores of candidate $x$. Larger values are preferred. \\
 $\xstar,\ \xhstar$ & Candidate with the highest measured score in the pool and the model's first choice (the nomination), respectively. \\
 $\ghard(A)$ & Loss in trusted score when a limited search returns $x_{A,f}$ instead of $\xstar$. \\
@@ -973,11 +976,11 @@ was 0.6 on both TF-Bind-8 and GB1, despite median ranks of 7 and 2, respectively
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{figures/figA_published_methods.png}
-  \caption{\textbf{Both optimizers miss the pool optimum under the full training schedules.}
-  \emph{(a)} Median and range of selection regret over five splits for the candidate with the
-  highest predicted score in each pool. \emph{(b)} Recall as the number of tests increases.
-  The ranking model reaches full recall by
-  $B=32$ on all three landscapes.}
+  \caption{\textbf{Both models missed the optimum on every split.}
+  \emph{(a)} Points show median selection regret over five splits on a logarithmic
+  scale. Bars span the observed range. \emph{(b)} Each point marks the smallest
+  budget we tested at which all five splits yielded a witness. On GB1, the ranking
+  model reached full recall at 16 tests and the conservative model at 256.}
   \label{fig:published-full}
 \end{figure}
 
@@ -1140,27 +1143,27 @@ Because a later candidate can improve on the first witness, we compared how ofte
 each testing policy found a witness and how much regret it removed.
 
 \paragraph{Fixed policies.}
-All five policies tested the nomination first and each candidate at most once. We compared
-the predicted order with random sampling and policies favoring diversity, model disagreement
-or nearby sequences, using predicted scores to order equally close neighbors. With eight tests,
-disagreement removed more regret than predicted order (33\% versus 31\%). From 16 tests
-onward, predicted order removed the most regret at every budget studied (Figure~\ref{fig:probe-policies}).
+Alongside predicted and random order, we tested three policies. Local search favored
+sequences closest to the nomination, ordering ties by predicted score. Diversity favored
+high-ranked sequences far from all previous tests. Disagreement favored the largest
+gap between two models' predictions. It removed more regret than predicted order at
+eight tests (33\% versus 31\%), but predicted order led at every budget from 16 tests
+onward (Figure~\ref{fig:probe-policies}).
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.96\linewidth]{figures/figA_probe_policies.png}
   \caption{\textbf{Testing in predicted order found a witness in all 60 cases by $B=64$.}
-  All policies start with the nomination. The top-$B$ policy follows predicted order.
+  All policies test the nomination first without repeats. Top-$B$ follows predicted order.
   \emph{(a)} Recall at $\Delta=0$. \emph{(b)} Mean fraction of regret removed,
   $\LB/\gver$. Shading shows 95\% bootstrap intervals.}
   \label{fig:probe-policies}
 \end{figure}
 
-\paragraph{Regret reduction at larger budgets.}
-Across 248 suboptimal nominations, testing the top 256 candidates removed
+\paragraph{Larger budgets.}
+Across 248 suboptimal nominations, testing the top 256 removed
 86.6\% of regret on TF-Bind-8, 83.1\% on avGFP, 80.2\% on GB1 and 72.4\% on TrpB
-(Figure~\ref{fig:repair}). We compared each ranking with 20 random orders
-of the same pool, keeping the nomination first.
+(Figure~\ref{fig:repair}). We kept each nomination first and shuffled the remaining candidates 20 times.
 
 \begin{figure}[htbp]
   \centering
@@ -1395,7 +1398,8 @@ In the replacement study this measure includes the initial choice of incumbent.
   \includegraphics[width=\linewidth]{figures/fig3_model_selection.png}
   \caption{\textbf{The protocol recovered more than half of the available
   gain on both protein datasets.} Zero denotes random model selection and
-  100\% the best of four shortlists on each split.
+  100\% the best of four shortlists on each split. The two $R^2$ rules use
+  either 16 randomly drawn validation examples or the full validation set.
   \emph{(a)} All four models contribute to calibration.
   \emph{(b)} Three models contribute and the fourth enters as a new model.
   Points show estimates and bars extend one bootstrap standard error in
@@ -1634,8 +1638,9 @@ Both fell short of the incumbent's 5.91\,mS\,cm$^{-1}$ (Table~\ref{tab:screening
   \centering
   \includegraphics[width=0.96\linewidth]{figures/figs_published_weights.png}
   \caption{\textbf{Neither published checkpoint ranked the most conductive mixture in its top three.}
-  Bars show measured conductivity in predicted order. Shading marks the three recommendations
-  and black marks the first witness. GeoMix ranked PC:DEC 1:1 sixth and SMI-TED-IC fourth.}
+  Bars show measured conductivity $\sigma$ in predicted order. Shading marks the top three.
+  The colored bar and dashed line give the first choice's conductivity, and the black bar
+  marks the first witness at rank $R$. GeoMix ranked PC:DEC 1:1 sixth and SMI-TED-IC fourth.}
   \label{fig:published}
 \end{figure}
 
@@ -1682,9 +1687,10 @@ All 180 rankings of the full pools revealed a witness within that budget.
   \centering
   \includegraphics[width=\linewidth]{figures/figA_scaling_rank.png}
   \caption{\textbf{Median witness ranks stayed between two and six as the pools grew.}
-  Each marker shows the median finite rank for one model over 15 splits.
-  The four markers at each pool size are offset for visibility.
-  The last group in each panel uses the full selection pool.}
+  Each line joins the lowest and highest model medians at one pool size.
+  We evaluated four models (pairwise ridge, ExtraTrees, ranking and conservative)
+  on 15 splits and computed each median over the splits with a witness.
+  The bottom row of each panel uses the full selection pool.}
   \label{fig:scaling}
 \end{figure}
 

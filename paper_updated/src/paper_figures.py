@@ -8,7 +8,6 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.colors import to_rgb
 from matplotlib.lines import Line2D
 from matplotlib.ticker import NullLocator
 
@@ -26,8 +25,6 @@ LANDSCAPES = ["tf_bind_8", "trpb", "gb1", "av_gfp"]
 LABEL = {"av_gfp": "avGFP", "gb1": "GB1", "tf_bind_8": "TF-Bind-8", "trpb": "TrpB"}
 COLOR = {"av_gfp": "#9467BD", "gb1": "#2CA02C", "tf_bind_8": "#1F77B4", "trpb": "#FF7F0E"}
 MARKER = {"av_gfp": "o", "gb1": "s", "tf_bind_8": "^", "trpb": "D"}
-MODELS = {"pairwise_ridge": ("pairwise ridge", "#0000FF", "s"), "extra_trees": ("ExtraTrees", "#008080", "^"),
-          "ranking": ("ranking", "#7030A0", "o"), "com": ("conservative", "#B2182B", "D")}
 
 
 def save(fig, name):
@@ -212,62 +209,46 @@ def probe_policies():
 
 def published_methods():
     regret = pd.read_csv(DATA / "figA_published_methods_regret.csv")
-    recall = pd.read_csv(DATA / "figA_published_methods_recall.csv").set_index(["pipeline", "landscape", "budget"])
-    names = ["tf_bind_8", "trpb", "gb1"]
-    pipelines = {"ranking": "#7030A0", "conservative": "#B2182B"}
-    fig = plt.figure(figsize=(13.0, 5.0))
-    outer = fig.add_gridspec(1, 2, width_ratios=[1.0, 1.35], wspace=0.42)
-    ax_a = fig.add_subplot(outer[0])
-    grid = outer[1].subgridspec(2, 1, hspace=0.35)
-    heat = [fig.add_subplot(grid[0]), fig.add_subplot(grid[1])]
-    rows = names[::-1]
-    for row, name in enumerate(rows):
-        for offset, (pipeline, color) in zip((0.15, -0.15), pipelines.items()):
-            values = regret.loc[regret.pipeline.eq(pipeline) & regret.landscape.eq(name), "g_verifier"].to_numpy()
-            center = np.median(values)
-            ax_a.errorbar(center, row + offset, xerr=[[center - values.min()], [values.max() - center]], fmt="o",
-                          color=color, ms=9, capsize=4, lw=1.8)
-    ax_a.set_xscale("log")
-    ax_a.set(xlim=(0.0015, 2.6), ylim=(-0.6, 2.6), xlabel="Selection regret")
-    categorical_y(ax_a, [LABEL[n] for n in rows])
-    for ax, (pipeline, color) in zip(heat, pipelines.items()):
-        base = np.asarray(to_rgb(color))
-        values = np.array([[recall.loc[(pipeline, name, b), "recall"] for b in BUDGETS] for name in names])
-        for (i, j), v in np.ndenumerate(values):
-            ax.add_patch(plt.Rectangle((j - 0.45, i - 0.38), 0.9, 0.76, fc=1 - (1 - base) * v**2, ec="none"))
-            ax.text(j, i, "1" if np.isclose(v, 1) else f"{v:.1f}".lstrip("0"), ha="center", va="center",
-                    color="white" if v >= 0.8 else "black", fontsize=13, fontweight="bold")
-        osty.image_axes(ax)
-        ax.set(xlim=(-0.5, len(BUDGETS) - 0.5), ylim=(2.5, -0.5))
-        ax.set_yticks(range(3), [LABEL[n] for n in names])
-        ax.set_xticks(range(len(BUDGETS)), [str(b) for b in BUDGETS])
-        ax.tick_params(labelbottom=ax is heat[1])
-        ax.set_title(f"{pipeline}: certification recall", color=color, fontsize=14, loc="left")
-    heat[1].set_xlabel("Budget $B$")
-    handles = [Line2D([], [], ls="none", marker="o", ms=9, color=c, label=p) for p, c in pipelines.items()]
-    fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, -0.02), ncols=2, columnspacing=1.6)
-    fig.subplots_adjust(bottom=0.25)
-    osty.panel_labels([ax_a, heat[0]])
+    recall = pd.read_csv(DATA / "figA_published_methods_recall.csv")
+    full = recall[recall.recall.eq(1)].groupby(["pipeline", "landscape"]).budget.min()
+    rows = ["gb1", "trpb", "tf_bind_8"]
+    methods = [
+        ("ranking", "Ranking model", "#205B86", "o", 0.15),
+        ("conservative", "Conservative model", "#BD570F", "s", -0.15),
+    ]
+    fig, (left, right) = plt.subplots(1, 2, figsize=(10.4, 4.0), sharey=True)
+    for pipeline, label, color, marker, offset in methods:
+        y = np.arange(len(rows)) + offset
+        method = regret[regret.pipeline.eq(pipeline)]
+        stats = method.groupby("landscape").g_verifier.agg(["min", "median", "max"]).loc[rows]
+        center = stats["median"]
+        left.errorbar(center, y, xerr=[center - stats["min"], stats["max"] - center],
+                      fmt=marker, color=color, ms=9, capsize=4, lw=1.8, label=label)
+        right.plot(full.loc[pipeline].loc[rows], y, ls="none", marker=marker, color=color, ms=9)
+    left.set_xscale("log")
+    left.set(xlim=(0.0015, 2.6), ylim=(-0.55, 2.55), xlabel="Selection regret")
+    categorical_y(left, [LABEL[n] for n in rows])
+    budget_axis(right, "First tested budget with full recall")
+    fig.legend(*left.get_legend_handles_labels(), loc="lower center", ncols=2, fontsize=14)
+    fig.subplots_adjust(bottom=0.34, wspace=0.12)
+    osty.panel_labels([left, right])
     save(fig, "figA_published_methods")
 
 
 def scaling():
     rows = pd.read_csv(DATA / "figA_scaling_rank_measured.csv")
-    fig, axes = plt.subplots(1, 3, figsize=(12, 4.7), sharey=True,
-                             gridspec_kw={"width_ratios": [4, 5, 5], "wspace": 0.12})
+    fig, axes = plt.subplots(1, 3, figsize=(11.0, 4.1))
     for ax, name in zip(axes, ["tf_bind_8", "trpb", "gb1"], strict=True):
-        ranks = rows[rows.dataset.eq(name)].pivot(index="selection_size", columns="model", values="median_R")
-        x = np.arange(len(ranks))
-        for j, (model, (label, color, marker)) in enumerate(MODELS.items()):
-            ax.plot(x + 0.19 * (j - 1.5), ranks[model], ls="none", marker=marker,
-                    color=color, ms=7.5, label=label)
-        ax.set_xticks(x, [f"{n:,}" for n in ranks.index], rotation=35, ha="right", rotation_mode="anchor")
-        ax.xaxis.set_minor_locator(NullLocator())
-        ax.set(xlim=(-0.55, len(x) - 0.45), ylim=(1.55, 6.45), yticks=range(2, 7), title=LABEL[name])
-    axes[0].set_ylabel("Median witness rank $R$")
-    axes[1].set_xlabel("Pool size $N$")
-    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncols=4)
-    fig.subplots_adjust(bottom=0.39)
+        ranks = rows[rows.dataset.eq(name)].groupby("selection_size").median_R
+        low, high = ranks.min(), ranks.max()
+        y = np.arange(len(low))
+        ax.hlines(y, low, high, color="#205B86", lw=3)
+        ax.plot([low, high], [y, y], ls="none", marker="o", ms=8, color="#205B86")
+        categorical_y(ax, [f"{n:,}" for n in low.index])
+        ax.set(xlim=(1.65, 6.35), xticks=range(2, 7), ylim=(len(y) - 0.5, -0.5), title=LABEL[name])
+    axes[0].set_ylabel("Pool size")
+    axes[1].set_xlabel("Median witness rank")
+    fig.subplots_adjust(wspace=0.59)
     save(fig, "figA_scaling_rank")
 
 
