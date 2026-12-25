@@ -87,10 +87,11 @@ outcomes. Across four protein and DNA
 datasets, median finite witness ranks ranged from three to five.
 On two protein datasets, the protocol selected
 a model with the best held-out result in 19 of 30 splits, compared with
-12 for selection by validation accuracy. In a wet-lab study, we measured
-the conductivity of nine battery electrolytes to evaluate a new model.
-For neural network tuning, models ranked hyperparameter settings by
-predicted accuracy, with one training run per test. We examined cases
+12 for selection by validation accuracy. In a wet-lab study of battery
+electrolytes, we used a single batch to select a model and evaluate a
+new one. The same comparison applies to neural network tuning, where
+models rank hyperparameter settings by predicted accuracy and each test
+costs one training run. We examined cases
 where a new predictor had lower error than all four existing models.
 At equal budgets, an ensemble improved on the selected model's best
 network in 19\% of these cases and a pretrained predictor in 45\%.
