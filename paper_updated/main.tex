@@ -643,28 +643,30 @@ TabICLv2 gave higher mean accuracy than switching only when it won on the batch.
 \label{sec:discussion}
 \label{sec:conclusion}
 
-When only a few candidates can be tested, the relevant comparison is the best
-outcome each model can deliver with the same number of tests. We introduced
-witness rank to measure how many tests it takes to improve on a model's
-first choice. In the protein and DNA studies, median finite ranks stayed
-between two and six as the pools grew from 1{,}000 to more than 150{,}000 candidates
-(Appendix~\ref{app:scaling}).
+The consequences of switching models depend on how many recommendations
+can be tested. In the electrolyte study, a laboratory running a single
+test would have chosen the most conductive formulation with the incumbent
+and the least conductive one with the more accurate model. With three
+tests, either model would have identified the two most conductive
+formulations (Table~\ref{tab:screening}).
 
-Our protocol sets a common shortlist length by rounding up the mean
-finite witness rank on a measured batch. It then selects the model with
-the best measured outcomes on its shortlist. Across two protein datasets,
-the protocol selected a model that attained the best held-out score in
-19 of 30 splits, compared with 12 for selection by validation $R^2$,
-counting shared first places.
+Pool size alone gave little indication of how many tests it would take
+to improve on a model's first choice. Across protein and DNA pools
+ranging from 1{,}000 to more than 150{,}000 candidates, median finite
+witness ranks stayed between two and six (Appendix~\ref{app:scaling}).
+When the budget is flexible, our protocol uses witness ranks on a measured
+batch to set a common shortlist length. The measured outcomes on those
+shortlists determine which model to select.
 
-The same batch and budget let researchers assess a new model before
-adopting it. In the electrolyte study, the incumbent and its more accurate
-challenger both ranked the two most conductive mixtures in their top three.
-In network search, even when a new predictor led all four existing models
-in $R^2$, switching yielded a better network in fewer than half the
-comparisons (Appendix~\ref{app:configs}). Because the original batch can
-omit a new model's strongest recommendations (Appendix~\ref{sec:replacement}),
-we recommend reserving further tests for its top candidates outside the batch.
+In network search, the full record of training runs let us verify that
+the incumbent's shortlist often already contained the best configuration
+in the pool (Appendix~\ref{app:configs}). A laboratory with measurements
+only for the calibration batch cannot tell whether a better candidate
+lies outside it. In the sequence study, adding a new model's leading
+candidates to the batch led to three switches that improved the held-out
+score (Appendix~\ref{sec:replacement}). We therefore recommend using
+existing measurements for an initial comparison and reserving further
+tests for the new model's top candidates outside the batch.
 
 \section*{Code and data availability}
 The repository at \url{https://github.com/lmondonico/bao-cui-witnessrank}
