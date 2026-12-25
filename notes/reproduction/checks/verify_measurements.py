@@ -1,0 +1,107 @@
+"""Check the table headings, counts and displayed precision against the saved measurements."""
+import json
+from pathlib import Path
+import re
+
+import numpy as np
+import pandas as pd
+
+from paper_updated.src.electrolyte_figures import MODELS, first_witness
+
+
+paper = Path("paper_updated")
+data = paper / "data"
+tex = (paper / "main.tex").read_text()
+
+
+def table(label):
+    block = tex.split(r"\label{tab:" + label + "}")[1].split(r"\end{table}")[0]
+    header, body = block.split(r"\midrule", 1)
+    rows = []
+    for line in body.splitlines():
+        if "&" in line:
+            text = re.sub(r"\\textbf\{([^}]+)\}", r"\1", line).replace("{,}", ",")
+            rows.append([x.strip() for x in text.split(r"\\")[0].split("&")])
+    return header, rows
+
+
+def rank(scores):
+    first = first_witness(np.asarray(scores))
+    return r"$\infty$" if first is None else str(first + 1)
+
+
+def check_audits():
+    audits = pd.read_csv(Path(__file__).parents[1] / "tables/audit_counts.csv")
+    header, rows = table("universality")
+    assert "16 tests & 64 tests" in header and len(rows) == 4
+    for name, *values in rows:
+        dataset = {"avGFP": "av_gfp", "TF-Bind-8": "tf_bind_8"}.get(name, name.lower())
+        group = audits[audits.landscape == dataset]
+        ranks = group.loc[group.rank_at_margin > 0, "rank_at_margin"]
+        assert group.pool.nunique() == 1
+        expected = [f"{group.pool.iloc[0]:,}", str(len(group)), f"{len(ranks)/len(group):.3f}",
+                    f"{ranks.median():g}"]
+        expected += [f"{(ranks <= b).sum()/len(group):.3f}" for b in [16, 64]]
+        assert values == expected, (name, values, expected)
+    print("Table 1 agrees with the 230 saved audits.")
+
+
+def check_lab():
+    lab = pd.read_csv(data / "summary.csv").set_index("formulation")
+    folds = pd.read_csv(data / "predictions.csv")
+    metrics = json.loads((data / "metrics.json").read_text())
+    keys = {name: key for key, (name, _) in MODELS.items()}
+    orders = {m: lab.sort_values(f"{k}_mean_ms_cm", ascending=False).measured_ms_cm
+              for m, k in keys.items()}
+    lists = {m: sorted(scores.iloc[:3], reverse=True) for m, scores in orders.items()}
+    header, rows = table("screening")
+    assert "Best & Second & Third" in header and len(rows) == 8
+    for model, r2, solvent, measured, witness, *scores, place in rows:
+        model = model.removesuffix(" (new)")
+        order = orders[model]
+        assert r2 == f"{metrics[keys[model]]['r2_fold_mean_prediction']:.3f}"
+        assert solvent == order.index[0] and measured == f"{order.iloc[0]:.2f}"
+        assert witness == rank(order) and scores == [f"{v:.2f}" for v in lists[model]]
+        assert int(place) == 1 + sum(values > lists[model] for values in lists.values())
+
+    _, rows = table("calisol-r2")
+    assert len(rows) == 8
+    for model, r2, stats in rows:
+        key = keys[model]
+        values = pd.read_csv(data / f"calisol_test_{key}.csv")
+        y, pred = values.measured_log10_ic_ms_cm, values.predicted_log10_ic_ms_cm
+        assert len(y) == 1028 and r2 == f"{1 - ((y - pred)**2).sum()/((y-y.mean())**2).sum():.3f}"
+        mean = metrics[key]["r2_per_fold_mean"]
+        sd = metrics[key]["r2_per_fold_sd"]
+        assert stats == f"${mean:.3f}\\pm{sd:.3f}$"
+
+    header, rows = table("wetlab-predictions")
+    labels = header.split("Formulation & Measured & ")[1].split(r"\\")[0].strip().split(" & ")
+    assert len(rows) == len(lab) == 9 and sorted(labels) == sorted(keys)
+    for solvent, measured, *predicted in rows:
+        assert measured == f"{lab.loc[solvent, 'measured_ms_cm']:.2f}"
+        assert predicted == [f"{lab.loc[solvent, keys[m] + '_mean_ms_cm']:.2f}" for m in labels]
+
+    _, rows = table("wetlab-folds")
+    assert len(rows) == 8
+    for model, *ranks in rows:
+        groups = folds[folds.model == keys[model]].groupby("fold")
+        assert ranks == [rank(lab.loc[g.sort_values('predicted_ms_cm', ascending=False).formulation,
+                                      'measured_ms_cm']) for _, g in groups]
+
+    published = pd.read_csv(data / "published_weights.csv").set_index("solvent")
+    _, rows = table("wetlab-published")
+    assert len(rows) == len(published) + 1
+    for i, key in enumerate(["geomix", "smited"]):
+        ordered = published.sort_values(key, ascending=False)
+        for solvent, measured, *values in rows[:-1]:
+            assert measured == f"{published.loc[solvent,'measured']:.2f}"
+            assert values[2*i] == f"{published.loc[solvent,key]:.2f}"
+            assert int(values[2*i+1]) == ordered.index.get_loc(solvent) + 1
+        assert rows[-1][2*i+2] == rank(ordered.measured)
+    print("Tables 3 and 16–19 agree with the electrolyte measurements, metrics and rankings.")
+
+
+if __name__ == "__main__":
+    check_audits()
+    check_lab()

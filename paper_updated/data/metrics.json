@@ -1,0 +1,50 @@
+{
+  "perform": {
+    "n": 1028,
+    "r2_fold_mean_prediction": 0.986013027544193,
+    "r2_per_fold_mean": 0.9838186250136596,
+    "r2_per_fold_sd": 0.0017887063074418816
+  },
+  "fgcn": {
+    "n": 1028,
+    "r2_fold_mean_prediction": 0.9528312647997926,
+    "r2_per_fold_mean": 0.9518377277376852,
+    "r2_per_fold_sd": 0.002356521353927604
+  },
+  "xgboost": {
+    "n": 1028,
+    "r2_fold_mean_prediction": 0.9500953199155318,
+    "r2_per_fold_mean": 0.9464515475986364,
+    "r2_per_fold_sd": 0.0036177837466596766
+  },
+  "geomix": {
+    "n": 1028,
+    "r2_fold_mean_prediction": 0.9695397502204797,
+    "r2_per_fold_mean": 0.9588458261572544,
+    "r2_per_fold_sd": 0.009144179524860208
+  },
+  "smited": {
+    "n": 1028,
+    "r2_fold_mean_prediction": 0.9761158715147988,
+    "r2_per_fold_mean": 0.9625476231780598,
+    "r2_per_fold_sd": 0.018460309141503775
+  },
+  "attentivefp": {
+    "n": 1028,
+    "r2_fold_mean_prediction": 0.9807184426322875,
+    "r2_per_fold_mean": 0.9778265326599176,
+    "r2_per_fold_sd": 0.0037804246708735036
+  },
+  "molformer": {
+    "n": 1028,
+    "r2_fold_mean_prediction": 0.9721232540423348,
+    "r2_per_fold_mean": 0.9660032540761266,
+    "r2_per_fold_sd": 0.01372658929001015
+  },
+  "molsets": {
+    "n": 1028,
+    "r2_fold_mean_prediction": 0.975577650258768,
+    "r2_per_fold_mean": 0.9715652403818202,
+    "r2_per_fold_sd": 0.0063331601377286115
+  }
+}

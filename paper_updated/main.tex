@@ -1,0 +1,1781 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   arXiv version on witness rank and model selection under a testing budget.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass{article}
+
+% Suppress non-actionable package warnings.
+\usepackage{silence}
+\WarningFilter{microtype}{Command}
+\WarningFilter{latex}{Command}
+\vbadness=10000
+\vfuzz=\maxdimen
+\hbadness=10000
+
+\PassOptionsToPackage{numbers,compress}{natbib}
+\usepackage[final,sglblindworkshop]{neurips_2026}
+\workshoptitle{Verification in the Age of AI Scientists}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsfonts}
+\newcommand{\colhead}[2]{\shortstack{{#1}\\{#2}}}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue]{hyperref}
+
+\makeatletter
+\renewcommand{\@noticestring}{Accepted at the AI for Science workshop (NeurIPS 2026).}
+\makeatother
+
+\newcommand{\cX}{\mathcal{X}}
+\newcommand{\xstar}{x_{\mathrm{true}}}
+\newcommand{\xhstar}{x_{\mathrm{sel}}}
+\newcommand{\ghard}{G_{\mathrm{hard}}}
+\newcommand{\gver}{G_{\mathrm{verifier}}}
+\newcommand{\fhat}{\hat f}
+\newcommand{\LB}{L_B}
+\newcommand{\wrank}{R}
+\newcommand{\wrankd}{R_{\Delta}}
+\newcommand{\ci}[2]{[#1,\,#2]}
+
+\title{Hard to Find, Easy to Fool:\\
+Witness Rank for Budgeted Model Selection}
+
+% The final workshop options display this author block.
+\author{%
+  Luca Mondonico\thanks{Correspondence: lmondo@stanford.edu}\\
+  Stanford University\\
+    \And
+  Albert Luo \\
+  Vmax\\
+    \And
+  Yi Cui\\
+  Stanford University\\
+    \And
+      Zhenan Bao\\
+  Stanford University\\
+}
+
+\begin{document}
+
+\maketitle
+\raggedbottom
+
+\begin{abstract}
+When experiments are costly, only a few of the thousands of candidates
+a model can rank will be tested. Errors near the top of the ranking can
+then determine the outcome of a search while barely affecting average
+predictive accuracy. We introduce witness rank and a general protocol
+for model selection under a testing budget. Witness rank counts the tests
+needed, in predicted order, to improve on a model's first choice by more
+than a specified margin. The protocol uses witness ranks on a measured
+batch to set a common shortlist length, then selects the model whose
+shortlist yields the best measured outcomes. Across four protein and DNA
+datasets, median ranks ranged from three to five tests when a witness
+existed. On two protein datasets, the protocol selected a model with the
+best held-out result in 19 of 30 splits, compared with 12 for selection
+by validation accuracy. A battery electrolyte screen illustrates how to
+reuse the batch to evaluate a new model. In neural network hyperparameter
+search, a new model led all four existing models in predictive accuracy
+on 218 splits. At equal training budgets, its shortlist yielded a more
+accurate network than the selected model's on 42 of those splits.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:introduction}
+
+A laboratory may use predictive models to rank thousands of candidates while having the
+resources to test only a few. When several models are available for the same task,
+benchmark accuracy alone cannot tell researchers which ranking to follow or how many
+candidates to test.
+
+In automated discovery, AI scientists generate
+hypotheses~\citep{lu2024ai,gottweis2026accelerating,wang2023scientific}
+and autonomous laboratories use predictive models to prioritize experiments~\citep{ruza2025autonomous}.
+In offline design, a model fitted to past measurements is a proxy for an expensive
+experiment~\citep{trabucco2022design}. When a laboratory tests only the candidates with the
+largest predicted values, a few overestimates can determine the entire set of experiments
+while having little effect on average test accuracy~\citep{smith2006optimizer,gao2023scaling}.
+
+The best candidate in a large pool can be \emph{hard to find} even with exact measurements
+because the laboratory can test only part of the pool. If a learned proxy is \emph{easy to fool},
+an exact search for its maximum can select an inferior candidate (Figure~\ref{fig:framework}a).
+One measured improvement over the model's first choice establishes this error without
+requiring the laboratory to find the pool optimum.
+We call the first choice the \emph{nomination} and any candidate that improves on it a
+\emph{witness}.
+
+In information retrieval, reciprocal rank depends on the position of the first
+relevant result~\citep{diaz2023bestcase}. We adapt this idea by treating a candidate
+as relevant if it improves on the model's own nomination by more than a specified
+margin. The \emph{witness rank} is the position of the first such candidate in a
+testing order fixed in advance. When testing begins with the nomination, this rank
+counts the experiments needed to demonstrate the improvement.
+
+In 230 audits of protein and DNA rankings, a witness often appeared within
+a few tests even in pools of more than 100{,}000 sequences. An early witness
+tells us little about the size of the error. For~example, a model that
+reverses the two best candidates and one that puts the worst candidate
+first can both have a witness rank of two.
+
+We therefore propose a general protocol that uses witness rank to set the testing
+budget and measured outcomes to select the model. Each model ranks the same
+batch of previously measured candidates. The mean finite witness rank,
+rounded up, sets a common shortlist length. We compare
+the best measured outcome on each shortlist, using the remaining scores in
+descending order when the best outcomes agree. Once the batch and budget
+are fixed, a new model can enter the comparison without further measurements.
+
+The protein and DNA datasets allow us to select a model on one set of
+sequences and evaluate its recommendations on another. In a laboratory
+study of battery electrolytes~\citep{deblasio2024calisol,li2025geometric,zohair2025chemical,mondonico2026predicting},
+we use a single batch to compare a new model with the one selected from
+seven existing models. Despite their different coefficients of determination
+($R^2$), both recommend the two most conductive mixtures. In neural network
+hyperparameter search, we repeat the comparison across 35 classification
+tasks to measure how often more accurate predictions yield a better
+network for the same number of training runs.
+
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Offline design.}
+Given a fixed table of designs and outcomes, model inversion networks generate designs for a target
+score~\citep{kumar2020model}. Other methods penalize unsupported predictions~\citep{trabucco2021conservative},
+constrain designs through forward and backward mappings~\citep{chen2022bidirectional}, or train on
+relative order~\citep{tan2025offline}. Design-Bench provides common tasks for evaluating these
+methods~\citep{trabucco2022design}. We consider the subsequent choice among trained models when only a limited
+number of their recommendations can be tested.
+
+\paragraph{Decisions based on predictions.}
+The optimizer's curse describes the tendency for the largest of several noisy estimates to
+overstate the value of the selected candidate~\citep{smith2006optimizer}. Decision-focused training optimizes for downstream
+outcomes~\citep{donti2017task,elmachtoub2022smart}, and the ability to learn a decision rule can
+differ from predictive accuracy~\citep{lyu2026learnability}. Optimizing a learned reward too aggressively can lower the true
+reward~\citep{gao2023scaling}, and the choice of evaluation model can change a benchmark
+ranking~\citep{surana2025overconfident}. We compare recommendations using measurements of the target
+property itself.
+
+\paragraph{Verification of ranked recommendations.}
+Best-arm identification~\citep{even2006action,audibert2010best} and two-oracle top-$k$
+certification~\citep{oettershagen2026top} seek the best candidates. Rank verification tests whether an
+observed winner is truly best~\citep{hung2019rank}, while conformal certification gives predictive
+lower bounds~\citep{choi2026conformal}. We measure the cost of finding a single counterexample
+to a particular recommendation. Because each model sets its own reference value, a candidate
+can be a witness for one model and the first choice of another. Lexicographic precision in retrieval
+resolves ties by comparing the positions of successive relevant items~\citep{diaz2023bestcase}.
+For tied shortlists, we compare the next best measured outcomes at a common budget.
+
+\section{Witness rank}
+\label{sec:framework}
+
+\subsection{Search error and selection regret}
+
+Consider a pool $\cX$ of candidates with measured scores $f(x)$ and predicted
+scores $\fhat(x)$, where larger values are preferable (notation on
+p.~\pageref{sec:notation}). We use the term
+\emph{trusted score} for the outcome of a direct evaluation, such as a
+conductivity measurement or the validation accuracy of a trained network.
+The model predicts these scores without access to the pool's labels.
+Let $\xstar$ maximize the trusted score and let $\xhstar$ maximize the prediction.
+
+Figure~\ref{fig:framework}a distinguishes two sources of error. On the left,
+a search algorithm $A$ evaluates the trusted score directly but stops at
+$x_{A,f}$ before finding $\xstar$. On the right, the search finds $\xhstar$,
+yet the proxy ranks it above a candidate with a higher trusted score. The
+respective losses in trusted score are
+\begin{equation}
+  \underbrace{\ghard(A)= f(\xstar)-f(x_{A,f})}_{\text{search error}}
+  \qquad
+  \underbrace{\gver = f(\xstar)-f(\xhstar)}_{\text{selection regret}}.
+  \label{eq:gaps}
+\end{equation}
+Testing more candidates can reduce the search error, but further optimization
+of the same proxy leaves the selection regret unchanged.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig1_framework.png}
+  \caption{\textbf{Two sources of error in a search for the best candidate.}
+  \emph{(a)} Limited search can miss the true maximum (left). Maximizing a proxy
+  can also select the wrong candidate (right). The orange point shows a tested
+  alternative whose gain $L_B$ establishes a lower bound on selection regret.
+  \emph{(b)} The shaded region covers the first three tests in predicted order.
+  The dashed line marks the threshold for improvement, 0.05 standard deviations
+  above the first candidate's score.}
+  \label{fig:framework}
+\end{figure}
+
+\subsection{Witness rank and the cost of testing a nomination}
+\label{sec:witness}
+
+Suppose that a laboratory considers a gain meaningful only if it exceeds
+a margin $\Delta\geq0$. Before observing any outcomes, fix the order in
+which the candidates will be tested, beginning with the nomination
+$x_{(1)}=\xhstar$. Unless stated otherwise, we follow the model's predicted
+order. The first candidate whose measured score exceeds the nomination's
+by more than $\Delta$ is a $\Delta$-witness. Its position defines the
+witness rank
+\begin{equation}
+  \wrankd=\min\{r:f(x_{(r)})>f(\xhstar)+\Delta\}.
+  \label{eq:witness-rank}
+\end{equation}
+We set $\wrankd=\infty$ if the pool contains no witness and write
+$\wrank=R_0$ when any strict improvement counts. In Figure~\ref{fig:framework}b,
+the third candidate is the first above the threshold, so Equation~\eqref{eq:witness-rank}
+gives $\wrankd=3$. A later candidate can yield a larger gain without changing
+the witness rank. For a set $S_B$ of $B$ tested candidates including the
+nomination, the largest measured gain is
+\begin{equation}
+  \LB=\max_{x\in S_B} f(x)-f(\xhstar).
+  \label{eq:certificate}
+\end{equation}
+With \hyperref[sec:exact]{exact measurements}, the best tested score lies between the nomination's
+score and the pool maximum, so $0\leq\LB\leq\gver$. For a fixed order,
+$\LB>\Delta$ exactly when $\wrankd\leq B$. Finding no witness within the
+budget leaves open the possibility that one occurs later in the ranking
+(Appendix~\ref{app:proofs}).
+
+Repeated evaluations can distinguish a genuine gain from measurement noise
+(Appendix~\ref{app:noise}). When measurements are exact, a separate random
+sample can bound the fraction of candidates that improve on the nomination
+(Appendix~\ref{app:residual}).
+
+\section{Witness ranks on protein and DNA landscapes}
+\label{sec:results}
+
+To distinguish a late witness from the absence of any qualifying improvement, we used
+four datasets with measurements for every sequence in the candidate pool.
+The three protein landscapes measure
+binding fitness (GB1)~\citep{wu2016adaptation}, enzyme fitness (TrpB)~\citep{johnston2024combinatorially},
+and fluorescence (avGFP)~\citep{sarkisyan2016local,notin2023proteingym}. TF-Bind-8 measures
+transcription factor binding to DNA~\citep{barrera2016survey,trabucco2022design}.
+We reserved all sequences outside the \hyperref[sec:splits]{training and validation sets} for the audit, leaving
+selection pools of 45{,}570 to 152{,}929 sequences (Appendix~\ref{app:protocol}).
+
+We audited 200 nominations from ridge regression, ExtraTrees~\citep{geurts2006extremely,pedregosa2011scikit},
+a pairwise ranking model and a conservative surrogate~\citep{trabucco2021conservative}.
+On GB1, TrpB and TF-Bind-8, ridge regression included pairwise interactions (pairwise ridge).
+Another 30 came from two offline optimizers, RaM-ListNet~\citep{tan2025offline,cao2007learning} and
+Conservative Objective Models~\citep{trabucco2021conservative}. For both optimizers we audited the candidate with
+the highest learned score in the pool, since the optimizer's own search can return a different
+sequence or one outside the pool (Appendix~\ref{app:published}).
+
+For this retrospective comparison, we set the margin to 0.05 standard deviations (SD) of the
+trusted scores in each pool. At budgets of 8 to 256 tests, certification recall (Recall@$B$)
+is the fraction of all audits that find a witness by test $B$. We report the fraction of
+audits with a witness and the median rank among those audits.
+
+\subsection{Distribution of witness ranks across datasets}
+\label{sec:main-result}
+
+All 230 nominations fell short of the pool optimum, even though the median nomination reached the
+92.6th percentile on avGFP and at least the 99.6th percentile elsewhere. Only five nominations were
+among the five best candidates in their pools. At the specified margin, one avGFP audit and one
+TF-Bind-8 audit had no witness. In the remaining 228 audits, the median witness rank ranged from
+three to five across landscapes (Table~\ref{tab:universality}).
+
+\begin{table}[t]
+\caption{\textbf{Witness ranks and recall on four measured landscapes.}
+The margin is $0.05\,\mathrm{SD}$. Median ranks use only audits with a witness.
+Recall is the fraction of all audits in the row that found one within the indicated
+number of tests, counting the nomination as test one.}
+\label{tab:universality}
+\centering
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+ & & & & & \multicolumn{2}{c}{Recall (fraction)} \\
+\cmidrule(lr){6-7}
+Dataset & \colhead{Pool}{size} & Audits & \colhead{Fraction with}{a witness} &
+\colhead{Median}{witness rank} & 16 tests & 64 tests \\
+\midrule
+TF-Bind-8 &  59{,}392 & 70 & 0.986 & 5 & 0.786 & 0.943 \\
+TrpB      & 152{,}929 & 70 & 1.000 & 3 & 0.971 & 1.000 \\
+GB1       & 143{,}781 & 70 & 1.000 & 3 & 0.914 & 0.971 \\
+avGFP     &  45{,}570 & 20 & 0.950 & 5 & 0.800 & 0.900 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Across these four datasets, 16 tests identified witnesses in 78.6--97.1\% of audits.
+Increasing the budget to 64 tests raised recall to 90.0--100\% by capturing witnesses later
+in the ranking (Figure~\ref{fig:audit}a). To see how much the ordering contributed, we kept the
+nomination first and computed the exact probability of finding a witness by sampling the rest of the
+pool at random (Figure~\ref{fig:audit}b). At $B=16$, following the proxy's ranking increased recall by
+a factor of 1.68 on avGFP, 8.60 on TF-Bind-8, 7.39 on GB1 and 3.77 on TrpB.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig2_audit.png}
+  \caption{\textbf{Testing in proxy order finds witnesses sooner than random sampling.}
+  \emph{(a)} Cells count audits by witness rank at $\Delta=0.05\,\mathrm{SD}$. Shading shows
+  each count as a fraction of the audits with a witness in that row (total in parentheses).
+  \emph{(b)} Solid lines show recall in proxy order across all
+  230 audits. Dashed lines give the exact random-order probabilities for the same pools and nominations.}
+  \label{fig:audit}
+\end{figure}
+
+\subsection{Effects of candidate order and improvement margin}
+\label{sec:quality}
+
+With the nomination held fixed, \hyperref[sec:order]{shuffling} only the remaining candidates in the proxy's top 1\%
+reduced Recall@16 on GB1, TF-Bind-8 and TrpB. Shuffling the entire list after the nomination
+reduced recall to 0.072--0.467 across the four datasets. In constructed rankings with a
+mean rank correlation near 0.95 among the best candidates, fewer nominations had a witness.
+Where an improvement was possible, median witness ranks ranged from two to four
+(Appendix~\ref{app:quality}).
+
+Raising the margin to $0.5\,\mathrm{SD}$ left a qualifying witness in every GB1 and TrpB audit
+but in only two of 20 on avGFP (Appendix~\ref{app:margins}). To quantify the size of the
+improvement beyond the first witness, we also compared testing policies at larger budgets.
+Keeping the best of 256 candidates tested in proxy order removed 72 to 87\% of the nomination's
+regret on average (Appendix~\ref{app:repair}).
+
+\section{Budget calibration and model selection}
+\label{sec:selection}
+
+Two models can reveal an error equally quickly and still recommend
+candidates of different quality. On GB1, for example, pairwise ridge
+and the conservative model both had a median witness rank of two at zero
+margin. Their first choices fell short of the optimum by an average of
+0.406 and 1.053, respectively (Appendix~\ref{app:protocol}). To choose
+between them, we compare the scores they attain with the same number of tests.
+
+\subsection{Calibration from existing models}
+
+We estimate the budget from a measured batch $\mathcal C$ held out from
+training and drawn from the same population as the next pool
+(Algorithm~\ref{alg:protocol}). Each model ranks the batch for the same
+objective, so its predictions need only be comparable within that model.
+At zero margin, the finite ranks count the tests needed to improve on
+each suboptimal first choice. We round their mean up to obtain $B$, assuming comparable cost per test. Models that
+rank a best candidate first contribute no finite rank but remain eligible
+for selection.
+
+\begin{algorithm}[htbp]
+\caption{Budget calibration and model selection for a fixed objective}
+\label{alg:protocol}
+\begin{algorithmic}[1]
+\Require Existing models, a measured batch $\mathcal C$ and an outcome $f$ to maximize
+\State Rank $\mathcal C$ with each model and find its zero-margin witness rank
+using Equation~\eqref{eq:witness-rank}.
+\State If no rank is finite, repeat step 1 on a larger batch if available.
+If the batch cannot be expanded, stop without a calibrated budget.
+\State Set $B$ to the mean of the finite ranks rounded up.
+\State For each model, sort the measured scores of its top $B$ candidates from
+highest to lowest. Select the model with the lexicographically largest list.
+Models with identical winning lists share first place.
+\State In the next pool, test the selected model's top $B$ candidates and keep
+the best measured candidate.
+\Statex \textbf{New model.} Apply step 4 to the new and current models on the
+original batch at the same $B$. Switch only if the new list scores higher.
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Comparison of model shortlists}
+\label{sec:protocol}
+
+We compare the best measured outcome among each model's top $B$ candidates.
+If the best outcomes agree, we compare the second best and continue until
+the lists differ or all entries match. This gives priority to the best result
+within the budget while accounting for alternatives if a leading candidate
+fails another requirement, such as stability. When resources already fix the
+number of tests, researchers can use that shortlist length directly.
+
+The selected model becomes the \emph{incumbent}. Because every candidate in
+the batch has a measured score, we can compare a new model with the incumbent
+at the same budget. A change in objective or candidate population calls for
+a new batch.
+
+\section{Model selection on held-out sequences}
+\label{sec:retro-selection}
+
+To test whether the model selected on one set of sequences also performed
+well on another, we divided each GB1 and TrpB selection pool in half.
+For each of 15 random splits per dataset, pairwise ridge, ExtraTrees,
+the neural ranking model and the conservative surrogate each contributed
+their top four sequences from the first half. We used the combined batch
+of at most 16 distinct sequences to set $B$ and choose a model. The outcome
+was the best measured score among its top $B$ sequences in the second half.
+
+\paragraph{\hyperref[sec:four-models]{Selection among four models.}}
+Of the 30 protein batches, 29 yielded at least two distinct finite witness ranks
+and 17 yielded at least three. The batches contained 13 to 16 sequences, and
+witness ranks of two to eight gave budgets of two to five tests, with a median
+of four on both datasets.
+
+In TrpB split 6, the 15 calibration sequences gave witness ranks of 2 for pairwise
+ridge, 5 for ExtraTrees, 8 for the ranking model and 2 for the conservative model.
+Rounding up the mean of 4.25 gave a budget of five tests. We selected pairwise
+ridge because its shortlist included the best sequence in the batch, with
+fitness 0.932. On held-out sequences, pairwise ridge and ExtraTrees both reached
+0.917, while the conservative model, which had the highest validation $R^2$,
+reached 0.620.
+
+Counting shared first places, the protocol selected a model with the best held-out
+outcome in 9 of 15 splits on TrpB and 10 of 15 on GB1. Selection by the highest
+$R^2$ on the full validation set did so in 5 and 7 splits, respectively.
+Mean fitness favored the protocol on TrpB
+(0.761 versus 0.718) and full validation on GB1 (1.908 versus 1.893).
+When we estimated $R^2$ from 16 random validation examples, mean fitness fell
+to 0.674 on TrpB and 1.686 on GB1 (Appendix~\ref{app:selection}).
+
+\paragraph{Evaluation of a new model.}
+To simulate a new release, we withheld one model family at a time and used the
+other three to construct the batch, set the budget and select the incumbent
+(Appendix~\ref{sec:replacement}).
+Table~\ref{tab:protein-screen} illustrates three decisions in which the new model
+had the highest validation $R^2$. In both GB1 examples, witness ranks of 2, 3 and 4
+set the budget at three tests. In the TrpB example, one model ranked the best
+sequence first, so the two finite ranks gave $B=\lceil(2+3)/2\rceil=3$.
+
+\begin{table}[htbp]
+\caption{\textbf{Model selection and replacement at a common budget of three tests.}
+Each block is one of 15 splits per dataset. The first three models set the budget
+on 12 sequences. A witness rank of $\infty$ means the first choice was best.
+Calibration columns list measured scores in descending order. The final column
+gives the best of three held-out scores. Bold marks the chosen model. Scores
+are log binding fitness for GB1 and fitness for TrpB.}
+\label{tab:protein-screen}
+\centering
+\small
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
+\toprule
+ & & & & \multicolumn{3}{c}{Calibration scores} & \\
+\cmidrule(lr){5-7}
+Model & Role & \colhead{Validation}{$R^2$} & \colhead{Witness}{rank} &
+Best & Second & Third & \colhead{Best held-out}{score} \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{GB1, split 10}} \\
+Ranking & Existing & 0.283 & 2 & 1.408 & 1.222 & 1.039 & 0.879 \\
+\textbf{Pairwise ridge} & Incumbent & 0.491 & 3 & 1.805 & 1.762 & 1.693 & 2.064 \\
+ExtraTrees & Existing & 0.557 & 4 & 1.714 & 1.578 & 1.539 & 1.816 \\
+\addlinespace[2pt]
+Conservative & New & 0.633 & 2 & 1.805 & 1.693 & 1.578 & 1.792 \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{GB1, split 14}} \\
+Ranking & Existing & 0.409 & 2 & 0.897 & 0.724 & 0.618 & 1.103 \\
+ExtraTrees & Existing & 0.629 & 3 & 1.151 & 1.098 & 0.252 & 1.135 \\
+Conservative & Incumbent & 0.608 & 4 & 1.595 & 1.444 & 1.363 & 1.672 \\
+\addlinespace[2pt]
+\textbf{Pairwise ridge} & New & 0.661 & 3 & 1.664 & 1.595 & 1.444 & 2.007 \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{TrpB, split 11}} \\
+Ranking & Existing & 0.273 & 2 & 0.471 & 0.287 & 0.255 & 0.315 \\
+ExtraTrees & Existing & 0.233 & 3 & 0.606 & 0.130 & 0.017 & 0.128 \\
+Pairwise ridge & Incumbent & 0.358 & $\infty$ & 0.910 & 0.334 & 0.258 & 1.000 \\
+\addlinespace[2pt]
+\textbf{Conservative} & New & 0.376 & $\infty$ & 0.910 & 0.606 & 0.258 & 0.675 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+In GB1 split 10, both shortlists included the best calibration sequence,
+so the second-best score favored retaining pairwise ridge (1.762 versus
+1.693). On held-out sequences it reached 2.064, compared with 1.792 for the
+new model. In split 14, pairwise ridge entered as the new model and improved
+on the incumbent's best calibration score. Switching increased the best
+held-out score from 1.672 to 2.007.
+
+\FloatBarrier
+In TrpB split 11, the conservative model matched the best calibration score
+of pairwise ridge and exceeded its second-best score, yet switching reduced
+held-out fitness from 1.000 to 0.675. Across 120 protein comparisons, nine of
+the 18 recommended switches improved the outcome. Screening and always retaining
+the incumbent each gave 86 correct decisions when ties favored the incumbent.
+On DNA the corresponding counts were 34 and 39 out of 60. Appendices~\ref{sec:relative}
+and~\ref{app:dna} compare the size of these gains across datasets and examine
+the DNA results in detail.
+
+To evaluate a new model with consistently higher predictive accuracy, we
+combined the four models into an ensemble (Appendix~\ref{sec:controls}).
+It had the highest held-out $R^2$ on all 45 protein and DNA splits. At the
+calibrated budget, its best result exceeded the incumbent's in 14 splits,
+matched it in seven and fell short in 24.
+
+\FloatBarrier
+\section{Model selection for battery electrolytes}
+\label{sec:wetlab}
+
+For a laboratory considering a new model, the practical issue is whether
+following its recommendations would improve the best result attainable
+with the same number of experiments. We used a single batch of battery
+electrolytes to compare eight predictors of ionic conductivity trained on
+the same splits of CALiSol-23~\citep{deblasio2024calisol}.
+PerForm~\citep{mondonico2026predicting} had the highest test $R^2$ (0.986)
+for $\log_{10}$ conductivity. We treated it as a new release and used the
+other seven models to set the budget and select the incumbent.
+
+The nine electrolytes contained 1\,M lithium bis(trifluoromethanesulfonyl)imide
+(LiTFSI) in different solvents or mixtures. Each model ranked the formulations
+by its mean prediction over five folds. We measured conductivity once per
+formulation at 23\,$^\circ$C (Appendix~\ref{app:wetlab}). For five existing
+models the second choice was more conductive than the first, while MolSets
+first improved at rank three. Only SMI-TED-IC~\citep{zohair2025chemical}
+ranked the most conductive formulation first, so it had no witness.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig4_electrolytes.png}
+  \caption{\textbf{The incumbent and the new model both recommend the two most conductive mixtures.}
+  Each panel shows the nine measured conductivities in one model's predicted order.
+  Shading marks the three recommendations. The colored bar and dashed line give
+  the conductivity of the first choice, and the black bar marks the first
+  improvement, if any. Ratios give PC:DEC by volume.}
+  \label{fig:electrolyte}
+\end{figure}
+
+The six finite ranks gave a mean of $(5\times2+3)/6$, or about 2.17 tests,
+which we rounded up to three (Table~\ref{tab:screening}). Six of the seven
+shortlists included the most conductive mixture (5.91\,mS\,cm$^{-1}$),
+which contained equal volumes of propylene carbonate (PC) and diethyl
+carbonate (DEC). SMI-TED-IC became the incumbent because it alone also
+recommended the next best mixture, PC:DEC 3:1 (5.62\,mS\,cm$^{-1}$).
+
+\begin{table}[H]
+\caption{\textbf{SMI-TED-IC retains first place when PerForm enters the comparison.}
+Test $R^2$ measures prediction of $\log_{10}$ conductivity on CALiSol-23.
+The remaining columns use the nine laboratory measurements. Conductivities
+are in mS\,cm$^{-1}$. A witness rank of $\infty$ means the first choice
+was best. Model ranks compare the three measured scores in descending order,
+with shared ranks for identical shortlists.}
+\label{tab:screening}
+\centering
+\small
+\setlength{\tabcolsep}{3.3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrllrrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{First choice} & & \multicolumn{3}{c}{Shortlist conductivity} & \\
+\cmidrule(lr){3-4}\cmidrule(lr){6-8}
+Model & \colhead{Test}{$R^2$} & Solvent & \colhead{Measured}{$\sigma$} &
+\colhead{Witness}{rank} & Best & Second & Third & \colhead{Model}{rank} \\
+\midrule
+AttentiveFP  & 0.981 & DEE        & 4.37 & 2        & 5.91 & 4.37 & 3.04 & 6 \\
+SMI-TED-IC   & 0.976 & PC:DEC 1:1 & 5.91 & $\infty$ & 5.91 & 5.62 & 3.04 & \textbf{1} \\
+MolSets      & 0.976 & DEE        & 4.37 & 3        & 4.72 & 4.37 & 3.04 & 8 \\
+MM-MoLFormer & 0.972 & 2-MeTHF    & 3.04 & 2        & 5.91 & 4.37 & 3.04 & 6 \\
+GeoMix       & 0.970 & 2-MeTHF    & 3.04 & 2        & 5.91 & 5.40 & 3.04 & 3 \\
+F-GCN        & 0.953 & 1,2-DMB    & 1.93 & 2        & 5.91 & 5.40 & 1.93 & 4 \\
+XGBoost      & 0.950 & DEC        & 4.04 & 2        & 5.91 & 4.37 & 4.04 & 5 \\
+\midrule
+PerForm (new) & \textbf{0.986} & 1,2-DMB   & 1.93 & 2        & 5.91 & 5.62 & 1.93 & 2 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+PerForm ranked the least conductive formulation first and the two most conductive
+mixtures second and third (Figure~\ref{fig:electrolyte}). At $B=3$, PerForm and SMI-TED-IC tied on the
+two best measured outcomes. The protocol retained SMI-TED-IC because its remaining
+formulation, 2-methyltetrahydrofuran, measured 3.04\,mS\,cm$^{-1}$, compared with
+1.93\,mS\,cm$^{-1}$ for PerForm's first choice, 1,2-dimethoxybenzene (1,2-DMB).
+
+\FloatBarrier
+\section{Neural network hyperparameter search}
+\label{sec:config-search}
+
+The electrolyte study illustrates how to compare models on a single measured
+batch. In neural network hyperparameter search, recorded training runs let
+us repeat the comparison on configurations outside the calibration batch.
+We used LCBench~\citep{zimmer2021autopytorch}, which covers 2{,}000 configurations
+on each of 35 classification tasks. Four models predicted validation accuracy
+after 50 epochs from the hyperparameters alone.
+
+We first examined how quickly each ranking led to a better network, using the
+same margin of $0.05\,\mathrm{SD}$ as in Figure~\ref{fig:audit}b. Of 2{,}100
+held-out rankings, 1{,}309 contained a witness, with a median rank of three.
+Keeping each model's first choice fixed, we compared its next 15 recommendations
+with 15 configurations drawn at random. Following the ranking made finding a
+witness 2.86 times as likely (48.6\% versus 17.0\% expected under random sampling).
+
+We then used the four models to set the budget and select an incumbent
+against which to evaluate a new ensemble. On 218 of the 491 splits with
+a calibrated budget, the ensemble achieved a higher held-out $R^2$ than
+all four models. For the same number of training runs, its shortlist
+yielded a more accurate network than the incumbent's in 42 cases, the
+same accuracy in 130 and lower accuracy in 46 (Figure~\ref{fig:replacement}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_replacement.png}
+  \caption{\textbf{The more accurate predictor improved the best result in fewer than
+  a third of searches in each setting.} On splits where the ensemble led all four
+  models in held-out $R^2$, the bars compare the best sequence score (left) or network
+  accuracy (right) on the ensemble's shortlist with the best on an equally long
+  shortlist from the incumbent.}
+  \label{fig:replacement}
+\end{figure}
+
+Overlap between the shortlists explains most of the ties in the right panel
+of Figure~\ref{fig:replacement}. In 119 of the 130 ties, the two shortlists
+shared a configuration that attained the highest accuracy on both. Its exact
+position in either ranking made no difference once both models placed it
+within the testing budget.
+
+To assess how well the calibration batch predicted the benefit of switching,
+we considered all 491 eligible splits, regardless of which model had the
+higher $R^2$. The protocol recommended switching in six of the 97 cases
+where the ensemble yielded a more accurate network.
+
+\section{Discussion and conclusion}
+\label{sec:discussion}
+\label{sec:conclusion}
+
+The testing budget determines which differences between rankings affect
+the outcome of a search. With one test in the electrolyte study, switching
+models would have replaced the most conductive formulation with the least
+conductive one. With three tests, both shortlists included the two most
+conductive mixtures. The comparison applies to this batch, where each
+formulation was measured once.
+
+When the budget is flexible, witness ranks on a measured batch estimate how
+far to search for a first improvement, even when pool size gives little
+guidance (Appendix~\ref{app:scaling}). At equal total cost, calibrated and even
+allocations gave similar mean outcomes on proteins and network configurations,
+while even allocation gave higher mean DNA binding scores. When calibration
+required new training runs, using those runs to test more candidates directly
+gave higher mean accuracy (Appendix~\ref{app:configs}).
+
+A batch assembled from existing models can omit a new model's strongest
+recommendations. In the sequence study, adding up to four of the new
+model's candidates revealed three of seven improvements that the original
+batch missed (Appendix~\ref{sec:replacement}). A laboratory can therefore
+use existing measurements for an initial comparison and reserve further
+tests for leading candidates missing from the batch.
+
+\section*{Code and data availability}
+The code for the audits, rank shuffling, margin analysis and controlled rankings is available at
+\url{https://github.com/lmondonico/bao-cui-witnessrank}. Appendix~\ref{app:wetlab}
+reports the electrolyte measurements and predictions.
+
+\clearpage
+\bibliographystyle{unsrtnat}
+\bibliography{references,benchmarks}
+
+\clearpage
+\appendix
+
+\section*{Appendix contents}
+\addcontentsline{toc}{section}{Appendix contents}
+\begin{center}
+\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{\linewidth}{@{}c X r@{}}
+\toprule
+ & Section & Page \\
+\midrule
+\ref{app:proofs} & \hyperref[app:proofs]{Interpreting the evidence from a shortlist} & \pageref{app:proofs} \\
+\ref{app:protocol} & \hyperref[app:protocol]{Sequence datasets and models} & \pageref{app:protocol} \\
+\ref{app:quality} & \hyperref[app:quality]{Sensitivity of witness rank} & \pageref{app:quality} \\
+\ref{app:repair} & \hyperref[app:repair]{Testing policies and regret} & \pageref{app:repair} \\
+\ref{app:selection} & \hyperref[app:selection]{Model selection and replacement on held-out sequences} & \pageref{app:selection} \\
+\ref{app:wetlab} & \hyperref[app:wetlab]{Electrolyte measurements and model predictions} & \pageref{app:wetlab} \\
+\ref{app:scaling} & \hyperref[app:scaling]{Pool size and witness rank} & \pageref{app:scaling} \\
+\ref{app:configs} & \hyperref[app:configs]{Neural network configuration selection} & \pageref{app:configs} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{Notation}
+\label{sec:notation}
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Symbol & Definition \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Candidate rankings and experimental outcomes}} \\
+$\cX,\ N$ & Candidate pool and its size $N=|\cX|$. \\
+$f(x),\ \fhat(x)$ & Measured and predicted scores of candidate $x$. Larger values are preferred. \\
+$\xstar,\ \xhstar$ & Candidate with the highest measured score in the pool and the model's first choice (the nomination), respectively. \\
+$\ghard(A)$ & Loss in trusted score when a limited search returns $x_{A,f}$ instead of $\xstar$. \\
+$\gver$ & Selection regret of the nomination, $f(\xstar)-f(\xhstar)$. \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{Witness rank and model selection}} \\
+$\Delta$ & Improvement margin. A witness has $f(x)>f(\xhstar)+\Delta$. \\
+$\wrankd,\ \wrank$ & Position of the first witness, counting the nomination as test one. The rank is infinite if no witness exists, and $\wrank=R_0$ uses zero margin. \\
+$\mathcal C$ & Measured batch used to calibrate the budget and compare models. \\
+$B,\ S_B$ & Number of tests and the set of candidates tested, including the nomination. \\
+$\LB$ & Gain in trusted score from keeping the best tested candidate instead of the nomination. \\
+\addlinespace
+\multicolumn{2}{@{}l}{\textbf{Uncertainty and ranking quality}} \\
+$\mathrm{SD}$ & Standard deviation of measured scores across the candidate pool. \\
+$\sigma$ & Standard deviation of measurement error in Appendix~\ref{app:noise}. In the electrolyte study $\sigma$ denotes ionic conductivity. \\
+$\rho_{\mathrm{tail}}$ & Spearman correlation between predicted and measured scores among the top 1\% of candidates by measured score. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\clearpage
+\section{Interpreting the evidence from a shortlist}
+\label{app:proofs}
+
+The evidence for a better candidate depends on which alternatives were
+tested and how precisely their scores were measured. These considerations
+also determine what can be inferred when the shortlist contains no witness.
+
+\subsection{Exact measurements}
+\label{sec:exact}
+
+To compare gains across properties with different units, we report the
+fraction of the nomination's regret removed by testing (Appendix~\ref{app:repair}).
+For a suboptimal nomination, this is the measured gain $\LB$ in
+Equation~\eqref{eq:certificate} divided by the initial regret $\gver$ in
+Equation~\eqref{eq:gaps}.
+
+\paragraph{Random testing after the nomination.}
+Suppose $W$ of the $N=|\cX|$ candidates satisfy $f(x)>f(\xhstar)+\Delta$. Keep the nomination first
+and draw $B-1$ more candidates uniformly without replacement, where $1\leq B\leq N$. A draw misses
+every witness if all its members come from the $N-1-W$ remaining non-witnesses. The probability of
+finding at least one witness is therefore
+\begin{equation}
+  p_{\mathrm{null}}(B\mid N,W)
+  =1-\frac{\binom{N-1-W}{B-1}}{\binom{N-1}{B-1}}.
+  \label{eq:random-null}
+\end{equation}
+Averaging Equation~\eqref{eq:random-null} over the audits in each landscape gives the dashed curves
+in Figure~\ref{fig:audit}. Dividing the observed recall by this average compares orders at the same
+pool size and witness prevalence.
+
+\paragraph{Agreement among the best candidates.}
+A model can rank the best candidates in the correct order yet place the
+entire group too far down the list. For example, moving all witnesses from
+just below the nomination to the end of the ranking delays the first
+improvement without changing the rank correlation among those candidates.
+Appendix~\ref{app:quality} examines this distinction in the sequence datasets.
+
+\subsection{Measurement error}
+\label{app:noise}
+
+A single noisy observation can make a worse candidate appear better than
+the nomination. Suppose the measurement errors are independent and Gaussian
+with known standard deviation $\sigma$. Fix the candidates and the number of
+repeats for each before observing the outcomes. For each of $m$ alternatives,
+subtract the nomination's sample mean from the alternative's sample mean.
+If these use $r$ and $s$ repeats, the difference has standard error
+$\sigma\sqrt{1/r+1/s}$.
+
+For a total error probability $\delta$, form a one-sided lower confidence
+bound for each difference by subtracting $z_{1-\delta/m}$ standard errors,
+where $z$ is the standard normal quantile. The probability that any bound
+overstates the true gain is at most $\delta$ by the union bound, even though
+the comparisons share the nomination's measurements. A lower bound above
+$\Delta$ therefore establishes an improvement beyond the margin. Choosing
+the repeat counts after observing the data requires separate error control.
+
+Uncorrected systematic bias led to false claims of improvement in 21.4\% of trials
+where the nomination was optimal
+(Table~\ref{tab:noise}). Correcting for a known bound on the bias reduced that rate to less than
+one per thousand and gave almost the same recall as Gaussian noise with known variance (0.520
+versus 0.521). We evaluated each setting on 180 controlled top-eight audits, with 200 trials per
+audit and 128 measurements per candidate. Under heavy-tailed Student-$t_3$ noise, Chebyshev's
+inequality~\citep[Chapter~4]{wasserman2004all} gives a valid but conservative bound. The Gaussian
+bound had a low observed error rate in this setting, but its guarantee no longer applies.
+
+To estimate the number of replicates required for certification, we held the measured score
+differences fixed and set $B=16$ and $\sigma/\mathrm{SD}=0.05$. Under these assumptions,
+at most three measurements per candidate sufficed for 60.0\% of avGFP audits, 88.6\% of GB1, 47.1\% of TF-Bind-8 and 94.3\% of TrpB.
+The smaller improvements on TF-Bind-8 relative to the spread of pool scores made them harder
+to certify. We counted audits with no improvement as uncertified regardless of the repeat count.
+
+\begin{table}[htbp]
+\caption{\textbf{Variance estimation, heavy tails, and bias affect noisy certification.}
+False positives count incorrect claims of improvement per 1{,}000 trials
+with an optimal nomination. Recall is the fraction of trials with a suboptimal
+nomination in which the method detected an improvement.}
+\label{tab:noise}
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}X l rr@{}}
+\toprule
+Method & \colhead{Statistical}{guarantee} & \colhead{False positives}{per 1{,}000} & \colhead{Recall}{(fraction)} \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Gaussian noise}} \\
+Gaussian, known variance & valid & 0.132 & 0.521 \\
+Gaussian, estimated variance (pooled $t$) & valid & 0.526 & 0.511 \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{Heavy-tailed noise (Student-$t_3$)}} \\
+Chebyshev bound & valid & 0.044 & 0.238 \\
+Gaussian bound & no guarantee & 1.842 & 0.522 \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{Systematic bias}} \\
+\textbf{Uncorrected bias} & \textbf{invalid} & \textbf{213.947} & 0.835 \\
+Correction using a known bias bound & valid & 0.482 & 0.520 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\FloatBarrier
+\subsection{Bounding witness prevalence by random sampling}
+\label{app:residual}
+
+If the shortlist yields no witness, an independent random sample can help
+distinguish a pool with few witnesses from a poor testing order. Draw $q$
+candidates uniformly without replacement from the full pool. For any proposed
+number of witnesses in the pool, the hypergeometric distribution gives the
+probability of observing at most the count found in this sample. The largest
+witness fraction for which that probability exceeds 0.05 gives a one-sided
+95\% upper confidence bound~\citep{wright1991exact}. This calculation assumes
+exact measurements and requires no estimate of the model's accuracy.
+
+For the coverage analysis at $\Delta=0$, we excluded the 30 optimizer audits and combined
+the 200 proxy audits with 165 additional fits. The resulting 365 audits comprised 50 on
+avGFP and 105 on each other landscape.
+Across 876{,}000 draws at two budgets and several confidence levels, 99.85\% of upper bounds fell
+below one. Coverage met or exceeded the nominal level in every setting, although the mean 95\%
+bounds at $q=16$ were two to fifteen times the measured prevalence (Table~\ref{tab:residual}).
+
+\begin{table}[htbp]
+\caption{\textbf{Random sampling bounds the fraction of candidates that improve on the nomination.}
+For 365 audits at zero margin, coverage is the percentage of samples whose
+95\% upper bound included the true witness fraction. Draw counts refer to the
+independent random sample.}
+\label{tab:residual}
+\centering
+\small
+\begin{tabular}{lrrrcc}
+\toprule
+ & & \multicolumn{2}{c}{Mean upper bound} & \multicolumn{2}{c}{Coverage (\%)} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Dataset & \colhead{Mean witness}{fraction} & 16 draws & 64 draws & 16 draws & 64 draws \\
+\midrule
+avGFP     & 0.141 & 0.338 & 0.218 & 99.16 & 97.45 \\
+GB1       & 0.013 & 0.189 & 0.065 & 99.95 & 99.88 \\
+TF-Bind-8 & 0.021 & 0.200 & 0.075 & 99.95 & 99.61 \\
+TrpB      & 0.076 & 0.250 & 0.130 & 99.62 & 99.46 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+
+\section{Sequence datasets and models}
+\label{app:protocol}
+
+\subsection{Data splits and model fitting}
+\label{sec:splits}
+
+To compare witness ranks across models, we held the candidate pool fixed within each
+split. After sampling disjoint training and validation sets without replacement, we
+reserved the remaining measured sequences for selection (Table~\ref{tab:datasets}).
+For an incomplete landscape such as GB1, the optimum is therefore the best measured
+sequence in that split's selection pool.
+
+\begin{table}[htbp]
+\caption{\textbf{Measured datasets and separate training, validation, and selection sets.}
+Counts refer to distinct measured sequences retained for analysis. Each sequence
+belongs to exactly one of the three sets within a split.}
+\label{tab:datasets}
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Dataset & Total measured & Training & Validation & Selection pool \\
+\midrule
+TF-Bind-8 & 65{,}536 & 4{,}096 & 2{,}048 & 59{,}392 \\
+TrpB & 159{,}129 & 4{,}960 & 1{,}240 & 152{,}929 \\
+GB1 & 149{,}361 & 4{,}960 & 620 & 143{,}781 \\
+avGFP & 51{,}714 & 4{,}096 & 2{,}048 & 45{,}570 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We excluded TF-Bind-10 because conflicting labels for repeated sequences make the apparent
+optimum depend on the order of the records. In TF-Bind-8 we removed 256 duplicate
+entries with identical scores. We excluded stop codons and unmeasured variants
+from TrpB, retained unique avGFP sequences with finite measurements and omitted
+estimated scores from GB1. For GB1, we transformed measured binding fitness $y$ to $\log(1+y)$, which preserves
+the ranking~\citep{wu2016adaptation}. We used the reported TrpB fitness~\citep{johnston2024combinatorially}, Design-Bench binding scores
+for TF-Bind-8~\citep{barrera2016survey,trabucco2022design} and ProteinGym fluorescence scores for
+avGFP~\citep{sarkisyan2016local,notin2023proteingym}.
+
+The 200 proxy audits comprise 15 splits for each of four families on TF-Bind-8, TrpB and GB1, and
+10 splits for two families on avGFP. Ridge regression uses additive mutation effects on avGFP and
+adds pairwise interactions on the other datasets. ExtraTrees uses integer residue codes for avGFP
+and positional one-hot features elsewhere. We selected ridge penalties and tree settings on validation
+data. The ranking model learns from pairwise comparisons and uses a positive affine calibration on validation
+scores. The conservative surrogate adds a penalty for high predictions on unlabeled
+pool candidates to the squared error on training sequences.
+
+We withheld the selection labels during fitting and tuning, fixed the random seeds for sampling,
+training and testing within each split, and resolved prediction ties by candidate identifier.
+For the results by family at zero margin (Table~\ref{tab:universality-full}), we estimated
+confidence intervals by resampling splits within each dataset while preserving paired comparisons.
+
+\begin{table}[htbp]
+\caption{\textbf{Witness ranks and regret by proxy family at zero margin.}
+Regret is in each dataset's own units. Brackets give 95\% bootstrap intervals over splits
+where available. Recall is the fraction of splits with a witness by test eight, counting
+the nomination as test one.}
+\label{tab:universality-full}
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrcrrr@{}}
+\toprule
+ & & & & \multicolumn{2}{c}{Witness rank} & \\
+\cmidrule(lr){5-6}
+Dataset & Model & Splits & \colhead{Mean regret}{[95\% interval]} & Median & Max. & \colhead{Recall by}{test 8} \\
+\midrule
+TF-Bind-8 & pairwise ridge & 15 & 0.037 \ci{.032}{.043} & 3 & 11 & 0.933 \\
+TF-Bind-8 & ExtraTrees     & 15 & 0.102 \ci{.071}{.137} & 2 & 17 & 0.933 \\
+TF-Bind-8 & ranking        & 15 & 0.049 \ci{.035}{.066} & 3 & 43 & 0.733 \\
+TF-Bind-8 & conservative   & 15 & 0.076 \ci{.047}{.111} & 5 & 48 & 0.667 \\
+\midrule
+TrpB & pairwise ridge & 15 & 0.258 \ci{.172}{.352} & 3 & 30 & 0.933 \\
+TrpB & ExtraTrees     & 15 & 0.510 \ci{.433}{.596} & 6 & 13 & 0.933 \\
+TrpB & ranking        & 15 & 0.702 \ci{.615}{.787} & 3 & 8 & 1.000 \\
+TrpB & conservative   & 15 & 0.924 \ci{.823}{.982} & 3 & 26 & 0.667 \\
+\midrule
+GB1 & pairwise ridge & 15 & 0.406 \ci{.318}{.494} & 2 & 23 & 0.867 \\
+GB1 & ExtraTrees     & 15 & 0.869 \ci{.690}{1.084} & 5 & 14 & 0.867 \\
+GB1 & ranking        & 15 & 1.352 \ci{1.203}{1.513} & 3 & 5 & 1.000 \\
+GB1 & conservative   & 15 & 1.053 \ci{.756}{1.389} & 2 & 34 & 0.867 \\
+\midrule
+avGFP & additive ridge & 10 & 0.456 & 3 & 2{,}067 & 0.800 \\
+avGFP & ExtraTrees     & 10 & 0.352 & 4 & 29 & 0.800 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\FloatBarrier
+
+\subsection{Published optimizers under their full training schedules}
+\label{app:published}
+
+We repeated the optimizer audits under the published training schedules to assess whether
+the training procedure affected the occurrence of early witnesses (Figure~\ref{fig:published-full}).
+As in the 30 optimizer audits in Table~\ref{tab:universality}, we used five splits of
+TF-Bind-8, TrpB and GB1 per method. Here we count any strict improvement ($\Delta=0$).
+
+\paragraph{Ranking model.}
+RaM-ListNet~\citep{tan2025offline} fits the distribution of measured scores within each list using
+the ListNet loss~\citep{cao2007learning}. The main audits used 256 lists sampled online per epoch.
+The full schedule uses 10{,}000 fixed lists of length 1{,}000, split into 8{,}000 training and
+2{,}000 validation lists, with 128 lists per batch. The network has two hidden layers of width 2{,}048.
+After 100 epochs, Adam optimizes candidates for 100 steps from 128 starting points. A TF-Bind-8
+reference run gave a normalized score consistent with the published results. Under the full schedule,
+median witness ranks were 3 on TF-Bind-8, 2 on TrpB and 4 on GB1.
+
+\paragraph{Conservative surrogate.}
+For Conservative Objective Models~\citep{trabucco2021conservative}, we trained the surrogate
+for 50 epochs and used gradient ascent to optimize candidate representations. TrpB had a
+median witness rank of 3 and reached full recall (1.0) within eight tests. Recall@8
+was 0.6 on both TF-Bind-8 and GB1, despite median ranks of 7 and 2, respectively.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/figA_published_methods.png}
+  \caption{\textbf{Both optimizers miss the pool optimum under the full training schedules.}
+  \emph{(a)} Median and range of selection regret over five splits for the candidate with the
+  highest predicted score in each pool. \emph{(b)} Recall as the number of tests increases.
+  The ranking model reaches full recall by
+  $B=32$ on all three landscapes.}
+  \label{fig:published-full}
+\end{figure}
+
+\paragraph{Eligibility of the proposed sequences.}
+An optimizer can return a sequence outside the measured pool or miss the sequence with the
+highest proxy score in the pool. We left proposals outside the pool unscored and
+repeated all 30 searches with proposals and updates restricted to the pool.
+Each search then returned an eligible sequence without projection or substitution.
+
+Starting the audit with the returned candidate gave median ranks of 8 on GB1, 3 on TF-Bind-8
+and 4 on TrpB for the ranking pipeline. Recall@16 was 0.6, 1.0 and 1.0, respectively.
+The conservative optimizer never returned the proxy optimum. Its median ranks were 27, 3
+and 20 on the same datasets, with corresponding recall of 0.0, 0.2 and 0.2.
+
+\FloatBarrier
+\section{Sensitivity of witness rank}
+\label{app:quality}
+
+\subsection{Accuracy and candidate order}
+\label{sec:order}
+
+To isolate the effect of candidate order on witness rank, we varied accuracy near the
+top of the ranking and, in a separate analysis, shuffled the candidates that followed
+the nomination.
+
+\paragraph{Trained models.}
+We measure agreement near the optimum by the Spearman correlation within the top 1\% of candidates
+by trusted score, $\rho_{\mathrm{tail}}$. Across 525 model and split combinations, the highest mean
+validation correlation rose from 0.383 to 0.402 when we expanded the baseline set of five to seven
+families per dataset. We added ridge fits that give the top tenth of training scores more weight,
+equal-weight ensembles of standardized predictions, and ridge fits on frozen ESM-2 protein
+embeddings~\citep{lin2023evolutionary} for GB1 and avGFP. An ensemble fitted to the
+highest-scoring GB1 validation candidates achieved a correlation of 0.743 on those
+candidates and 0.319 on the selection pool.
+
+\paragraph{Controlled rankings.}
+To study higher correlations, we mixed standardized trusted ranks with Gaussian noise.
+We tuned the mixture on each validation split for target correlations of 0.2, 0.4, 0.6, 0.8 and 0.95
+using 30 noise draws per target and dataset. At the highest target, GB1 showed the largest
+drop in mean correlation from validation to selection (0.965 to 0.902). The two correlations
+were close on avGFP (0.950 and 0.948), TF-Bind-8 (0.950 and 0.953) and TrpB (0.949 and 0.946).
+Global Spearman correlation on the selection pool reached at least 0.996 and normalized
+discounted cumulative gain at 1\% reached at least 0.989.
+The 600 noise draws produced 8{,}250 rankings across splits. Table~\ref{tab:quality} reports
+results for rankings with high correlation in the selection pool. Only these artificial rankings
+use the measured selection scores to order candidates.
+
+\begin{table}[htbp]
+\caption{\textbf{Early witnesses persist at high rank correlation.}
+Rows include rankings with $\rho_{\mathrm{tail}}\geq0.875$ in the selection pool at $\Delta=0.05\,\mathrm{SD}$.
+Rank statistics use only audits with a witness. The last two columns report recall
+by test 16 across all audits and among those with a witness, respectively.}
+\label{tab:quality}
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+ & & & \multicolumn{2}{c}{Witness rank} & \multicolumn{2}{c}{Recall by test 16} \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Dataset & \colhead{Mean top 1\%}{correlation} & \colhead{Fraction with}{a witness} &
+Median & \colhead{90th}{percentile} & All audits & \colhead{Audits with}{a witness} \\
+\midrule
+avGFP     & 0.950 & 0.646 & 4 & 16.8 & 0.580 & 0.897 \\
+GB1       & 0.958 & 0.927 & 2 & 13.0 & 0.845 & 0.912 \\
+TF-Bind-8 & 0.948 & 0.468 & 4 & 15.0 & 0.435 & 0.930 \\
+TrpB      & 0.951 & 0.966 & 2 &  8.0 & 0.926 & 0.959 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Randomization of candidate order.}
+We kept the nomination first and shuffled the remaining candidates across the pool,
+within deciles of predicted score or within the model's top 1\% (Table~\ref{tab:shuffle}).
+We compared these orders with the original ranking over 200 seeds in each of
+20 model and dataset groups (16{,}000 results).
+Weighting groups equally changes recall in the original order by at most 0.048 relative to the
+audit averages in Table~\ref{tab:universality}.
+
+\begin{table}[htbp]
+\caption{\textbf{Shuffling the full ranking after the first choice reduced recall on all four datasets.}
+Recall is the fraction of audits with a witness by test 16 at $\Delta=0.05\,\mathrm{SD}$.}
+\label{tab:shuffle}
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+ & & \multicolumn{3}{c}{Recall after shuffling candidates} \\
+\cmidrule(lr){3-5}
+Dataset & Original recall & Entire pool & Within score deciles & Within top 1\% \\
+\midrule
+avGFP     & 0.800 & 0.467 & 0.754 & 0.807 \\
+GB1       & 0.867 & 0.108 & 0.356 & 0.633 \\
+TF-Bind-8 & 0.789 & 0.072 & 0.255 & 0.492 \\
+TrpB      & 0.978 & 0.208 & 0.433 & 0.715 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\subsection{Minimum improvement over the first choice}
+\label{app:margins}
+
+For a fixed ranking, requiring a larger improvement can only delay the first witness or
+eliminate it altogether. The median across audits can nevertheless fall because it excludes
+audits with no qualifying witness. On avGFP the median fell from 17.5 to 7 as the margin
+rose from 0.25 to 0.5 standard deviations (Table~\ref{tab:delta-sensitivity}). Only two
+of the original 20 audits retained a witness at the higher margin.
+
+\begin{table}[H]
+\caption{\textbf{Margin sensitivity across all 230 audits.}
+Recall@16 is the fraction of all audits finding a qualifying witness within 16 evaluations, including
+the nomination. Both rank statistics use only audits with a qualifying witness.}
+\label{tab:delta-sensitivity}
+\centering
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+ & & & \multicolumn{2}{c}{Witness rank} & \\
+\cmidrule(lr){4-5}
+Dataset & \colhead{Margin}{(SD)} & \colhead{Fraction with}{a witness} & Median &
+\colhead{90th}{percentile} & \colhead{Recall by}{test 16} \\
+\midrule
+\multirow{5}{*}{avGFP}
+ & 0.00 & 1.000 &  3.5 &  30.0 & 0.800 \\
+ & 0.05 & 0.950 &  5.0 &  25.4 & 0.800 \\
+ & 0.10 & 0.950 &  8.0 &  56.2 & 0.650 \\
+ & 0.25 & 0.800 & 17.5 & 249.5 & 0.400 \\
+ & 0.50 & 0.100 &  7.0 &  11.0 & 0.100 \\
+\midrule
+\multirow{5}{*}{GB1}
+ & 0.00 & 1.000 & 3.0 & 14.0 & 0.929 \\
+ & 0.05 & 1.000 & 3.0 & 14.2 & 0.914 \\
+ & 0.10 & 1.000 & 3.0 & 18.5 & 0.886 \\
+ & 0.25 & 1.000 & 4.0 & 34.1 & 0.843 \\
+ & 0.50 & 1.000 & 5.5 & 67.1 & 0.800 \\
+\midrule
+\multirow{5}{*}{TF-Bind-8}
+ & 0.00 & 1.000 & 3.0 &  12.1 & 0.914 \\
+ & 0.05 & 0.986 & 5.0 &  32.2 & 0.786 \\
+ & 0.10 & 0.900 & 5.0 & 397.0 & 0.500 \\
+ & 0.25 & 0.443 & 4.0 & 255.0 & 0.271 \\
+ & 0.50 & 0.243 & 6.0 & 239.4 & 0.171 \\
+\midrule
+\multirow{5}{*}{TrpB}
+ & 0.00 & 1.000 & 3.0 &  8.1 & 0.971 \\
+ & 0.05 & 1.000 & 3.0 &  8.1 & 0.971 \\
+ & 0.10 & 1.000 & 3.5 &  8.1 & 0.957 \\
+ & 0.25 & 1.000 & 4.0 & 12.2 & 0.914 \\
+ & 0.50 & 1.000 & 6.0 & 24.5 & 0.843 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\section{Testing policies and regret}
+\label{app:repair}
+
+The first witness need not be the best candidate a laboratory can find within its
+budget. We compared testing policies by how often they found a witness and how much
+of the nomination's regret they removed.
+
+\paragraph{Fixed policies.}
+All five policies tested the nomination first and each candidate at most once. We compared
+the predicted order with random sampling and policies favoring diversity, model disagreement
+or nearby sequences, using predicted scores to order equally close neighbors. With eight tests,
+disagreement removed more regret than predicted order (33\% versus 31\%). From 16 tests
+onward, predicted order removed the most regret at every budget studied (Figure~\ref{fig:probe-policies}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\linewidth]{figures/figA_probe_policies.png}
+  \caption{\textbf{Testing in predicted order found a witness in all 60 cases by $B=64$.}
+  \emph{(a)} Recall at $\Delta=0$. \emph{(b)} Mean fraction of regret removed, $\LB/\gver$.
+  Shading shows 95\% bootstrap intervals.}
+  \label{fig:probe-policies}
+\end{figure}
+
+\paragraph{Regret reduction at larger budgets.}
+We tested the top 256 candidates for a separate set of 248 suboptimal nominations. The mean fraction
+of regret removed was 0.866 on TF-Bind-8, 0.831 on avGFP, 0.802 on GB1 and 0.724 on TrpB
+(Figure~\ref{fig:repair}). We compared predicted and random order on the same nominations
+and resampled splits within each dataset.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\linewidth]{figures/figA_certified_repair.png}
+  \caption{\textbf{Predicted order removed more regret than random sampling on all four datasets.}
+  \emph{(a)} Mean $\LB/\gver$ in predicted order. \emph{(b)} Paired gains at $B=256$.
+  Bands and bars show 95\% bootstrap intervals.}
+  \label{fig:repair}
+\end{figure}
+
+\clearpage
+\paragraph{Adaptive policies.}
+In 7{,}300 campaigns (36{,}500 rounds) we compared the fixed ranking and random sampling with
+three policies that use earlier measurements. Local search followed the best sequence measured
+so far. Thompson sampling drew from an updated posterior, and batch Bayesian optimization (BO)
+scored candidates for the next round. Each policy had the offline data, predictions and its own
+measurements. We fixed settings and seeds in advance and allowed $1+Tb$ measurements for $T$
+rounds of $b$ new candidates, with $(T,b)\in\{(4,4),(4,8),(8,8),(4,16)\}$.
+
+At $\Delta=0.05\,\mathrm{SD}$, the four alternatives to random sampling increased recall by
+0.240 to 0.750, with all paired intervals grouped by split excluding zero
+(Table~\ref{tab:policies}). The fixed ranking gave the highest recall on GB1, while an
+adaptive policy gave the largest mean improvement $\LB$ for every dataset and schedule.
+At zero margin, 82.86\% of campaigns improved on the nomination.
+
+\paragraph{Effect of retaining the nomination.}
+The nomination outperformed every new candidate in 1{,}243 campaigns and tied for best
+in eight more on TF-Bind-8. Discarding it made outcomes worse in 14.1\% of batch BO
+campaigns on GB1 and 11.9\% on TrpB, compared with 4.1\% and 1.0\% when following the
+original ranking. In a separate comparison of 1{,}008 outcomes, refitting the model and
+excluding tested candidates increased mean regret at every budget on every
+dataset. Keeping the best measured candidate would have prevented all 840
+cases in which the outcome after refitting fell below the nomination.
+
+\begin{table}[H]
+\caption{\textbf{Recall at matched budgets across 7{,}300 campaigns.}
+Bold marks the highest recall per dataset at $\Delta=0.05\,\mathrm{SD}$.}
+\label{tab:policies}
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+ & \multicolumn{5}{c}{Fraction of campaigns that found a witness} \\
+\cmidrule(lr){2-6}
+Dataset & Fixed ranking & Thompson sampling & Batch BO & Local search & Random \\
+\midrule
+avGFP     & 0.905 & 0.875 & 0.870 & \textbf{0.925} & 0.630 \\
+GB1       & \textbf{0.945} & 0.933 & 0.860 & 0.941 & 0.219 \\
+TF-Bind-8 & 0.905 & 0.979 & \textbf{0.981} & 0.921 & 0.231 \\
+TrpB      & 0.991 & \textbf{0.993} & 0.881 & 0.991 & 0.279 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\section{Model selection and replacement on held-out sequences}
+\label{app:selection}
+
+\subsection{Selection among four model families}
+\label{sec:four-models}
+
+The model comparison requires four families on each split, so we excluded
+avGFP, where only two were available. We refitted all four families on the
+original splits. The conservative surrogate penalizes predictions linearly
+and errors quadratically, making the penalty sensitive to the units of the
+target. We therefore standardized its targets with the training mean and
+standard deviation and restored the original units for evaluation. Substituting
+these 45 fits in the original audits gave median witness ranks of three on GB1
+and four on TrpB and TF-Bind-8 at $\Delta=0.05\,\mathrm{SD}$.
+
+Across 45 batches, finite witness ranks ranged from two to twelve and budgets
+from two to five. Each budget applied to every model in the split, including
+models whose first choice on the batch had no witness. We compared selection rules at the same budget on the same
+held-out sequences, averaging outcomes across models that tied for first place
+on the batch (Table~\ref{tab:selection}).
+
+\begin{table}[H]
+\caption{\textbf{Selection among four models at a common testing budget.}
+We average the best held-out score over 15 splits per dataset. The final
+two rows count splits in which the selected model attained the best score
+among all four shortlists, including ties.}
+\label{tab:selection}
+\centering
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lccc@{}}
+\toprule
+Measure or selection rule & TF-Bind-8 & TrpB & GB1 \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Calibration and testing, median (range)}} \\
+Sequences in the calibration batch & 13 (11--15) & 15 (13--16) & 16 (14--16) \\
+Tests per shortlist & 3 (2--5) & 4 (3--5) & 4 (2--4) \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Mean best held-out score after $B$ tests}} \\
+Witness rank protocol & 0.964 & 0.761 & 1.893 \\
+Highest $R^2$ on 16 validation examples & 0.970 & 0.674 & 1.686 \\
+Highest $R^2$ on the full validation set & 0.973 & 0.718 & 1.908 \\
+Uniform random choice of model & 0.960 & 0.648 & 1.666 \\
+Best of the four shortlists after testing & 0.981 & 0.833 & 2.002 \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Splits attaining the best held-out score (out of 15)}} \\
+Witness rank protocol & 7 & 9 & 10 \\
+Highest $R^2$ on the full validation set & 5 & 5 & 7 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Both $R^2$ rules used models tuned on the full validation set of 620 to 2{,}048
+examples. For selection, one rule used the full set and the other used 16 examples.
+To estimate the performance of the second rule, we averaged its results over
+500 random draws per split, using the same draw for all four models.
+
+\clearpage
+\paragraph{Predictive accuracy and selection frequency.}
+Although the conservative surrogate had the highest mean validation $R^2$ on
+all three datasets, pairwise ridge attained the highest mean fitness at the
+calibrated budget on both protein datasets (Table~\ref{tab:selection-models}).
+The protocol selected pairwise ridge in nine TrpB splits and ten GB1 splits.
+On TF-Bind-8, three families attained the same mean best score to three
+decimal places.
+
+\begin{table}[H]
+\caption{\textbf{Predictive accuracy and shortlist performance by model.}
+Means cover 15 splits. The best held-out score is the highest measured
+score among a model's $B$ recommendations. The selection counts include
+both models that shared first place on one TF-Bind-8 split.}
+\label{tab:selection-models}
+\centering
+\small
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{Mean $R^2$} & & \\
+\cmidrule(lr){3-4}
+Dataset & Model & Validation & Selection pool &
+\colhead{Mean best}{held-out score} & \colhead{Splits selected}{(out of 15)} \\
+\midrule
+TF-Bind-8 & Pairwise ridge & 0.555 & 0.557 & 0.974 & 0 \\
+ & ExtraTrees & 0.247 & 0.253 & 0.917 & 6 \\
+ & Ranking & 0.563 & 0.565 & 0.974 & 2 \\
+ & Conservative & 0.572 & 0.569 & 0.974 & 8 \\
+\midrule
+TrpB & Pairwise ridge & 0.378 & 0.357 & 0.797 & 9 \\
+ & ExtraTrees & 0.216 & 0.237 & 0.638 & 1 \\
+ & Ranking & 0.281 & 0.271 & 0.453 & 1 \\
+ & Conservative & 0.401 & 0.381 & 0.703 & 4 \\
+\midrule
+GB1 & Pairwise ridge & 0.492 & 0.528 & 1.996 & 10 \\
+ & ExtraTrees & 0.468 & 0.406 & 1.512 & 2 \\
+ & Ranking & 0.331 & 0.330 & 1.365 & 1 \\
+ & Conservative & 0.501 & 0.486 & 1.790 & 2 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+To check whether the difference depended on including the conservative
+model, we removed it and recalibrated each batch. The protocol still yielded
+higher mean fitness than selection by $R^2$ on 16 examples (0.778 versus
+0.615 on TrpB and 1.952 versus 1.564 on GB1).
+
+\clearpage
+\subsection{Replacement of an existing model}
+\label{sec:replacement}
+
+We treated each of the four model families in turn as a new release, giving
+60 comparisons per dataset across 15 splits. The other three models supplied
+7 to 12 distinct sequences for calibration and set a budget of two to five tests.
+We used the same batch to decide whether to switch to the new model.
+Table~\ref{tab:switches} compares this screening rule with always keeping
+the incumbent.
+
+\begin{table}[H]
+\caption{\textbf{Screening a new model at the incumbent's testing budget.}
+We count a switch as correct when the new model improves the best held-out
+score. Keeping the incumbent is correct when the new model ties or falls short.}
+\label{tab:switches}
+\centering
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lccc@{}}
+\toprule
+Outcome & TF-Bind-8 & TrpB & GB1 \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Switches across 60 comparisons}} \\
+Cases where switching would improve the score & 21 & 17 & 17 \\
+Switches recommended by the protocol & 11 & 7 & 11 \\
+Recommended switches that improved the score & 3 & 4 & 5 \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Correct decisions (out of 60)}} \\
+Screen the new model & 34 & 44 & 42 \\
+Always keep the incumbent & 39 & 43 & 43 \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Mean best held-out score}} \\
+Screen the new model & 0.964 & 0.742 & 1.877 \\
+Always keep the incumbent & 0.965 & 0.746 & 1.890 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Across the three datasets, screening identified 12 of the 55 cases in which
+switching would have improved the outcome. Keeping the incumbent gave a
+higher mean score on all three datasets. On TrpB, screening led to one more
+correct decision, but the losses from three switches outweighed the gains
+from the other four.
+
+\paragraph{Coverage of a new model's recommendations.}
+We evaluated RaM-ListNet trained under the full schedule in Appendix~\ref{app:published}
+as a fifth model on the three splits per dataset shared with the four-model study.
+On held-out sequences it improved on the incumbent in seven cases, matched it in
+one and scored lower in one. The original calibration batches led to no switches.
+We then added RaM-ListNet's top four recommendations from the calibration half to
+each batch while keeping the incumbent and budget fixed. Of the four resulting
+switches, three improved the held-out score and one left it unchanged.
+Table~\ref{tab:switches} excludes these nine additional comparisons.
+
+\subsection{Gains from model selection across datasets}
+\label{sec:relative}
+
+To compare model selection across datasets, we express each rule's gain
+over random selection as a fraction of the largest gain possible with
+the same four shortlists (Table~\ref{tab:selection}). We calculate that
+upper limit by choosing the best shortlist on each split after observing
+all outcomes.
+We estimated standard errors from 1{,}000 bootstrap resamples of the 15 splits, keeping
+the four replacement comparisons from each split together.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig3_model_selection.png}
+  \caption{\textbf{A small calibration batch recovers most of the gain from model selection on
+  TrpB and GB1.} The reference values are random selection (0) and the best of the four
+  shortlists after testing (1). \emph{(a)} All four families contribute candidates to the batch.
+  \emph{(b)} Three families contribute and the fourth enters as a new model.
+  Error bars show one bootstrap standard error over 15 splits per dataset.}
+  \label{fig:selection}
+\end{figure}
+
+With all four models available, the protocol recovered 61\% of the gain on TrpB
+and 68\% on GB1 (Figure~\ref{fig:selection}a). Selection by $R^2$ recovered 38\%
+and 72\% with all validation examples, compared with 14\% and 6\% with 16 examples.
+When a new model entered the comparison (Figure~\ref{fig:selection}b), the protocol
+recovered 54\% on TrpB and 64\% on GB1. These percentages measure the outcome of the
+entire decision, including the initial choice of incumbent.
+
+\subsection{Additional application to DNA binding}
+\label{app:dna}
+
+On TF-Bind-8, different shortlists often yielded similar binding scores. In TF-Bind-8 split 4, the ranking model, pairwise ridge, ExtraTrees and the
+conservative model had witness ranks of 2, 4, 5 and 2 on the 13 calibration
+sequences. The mean of 3.25 gave a budget of four tests. The conservative and
+ranking models tied on the best score in the batch. The protocol selected the
+conservative model on the strength of its second-best measured score (0.979 versus 0.949).
+Both models reached 0.973 on held-out sequences, compared with 0.976 for ExtraTrees.
+
+Across 15 splits, the best shortlist averaged 0.981 and a random choice averaged
+0.960. The protocol recovered 18\% of this small gain with a standard error of 63
+percentage points. Selection by $R^2$ recovered 46\% with 16 validation examples
+and 63\% with the full set. In the replacement study, three of the eleven switches
+improved the held-out binding score (Table~\ref{tab:switches}).
+
+\clearpage
+\subsection{Budget allocation and evaluation of a more accurate model}
+\label{sec:controls}
+
+The comparisons in Table~\ref{tab:selection} give every rule the budget set by
+witness rank. To distinguish the effect of budget allocation from that of
+model selection, we varied each in turn while keeping the four models and
+the measured batches fixed (Table~\ref{tab:controls}).
+
+\paragraph{Allocation at equal total cost.}
+For each dataset, we distributed the same total number of held-out tests
+as evenly as possible across the 15 splits. We assigned three tests to each
+split and averaged over all ways to choose which splits received a fourth.
+For each allocation we repeated model selection and held-out evaluation. The calibrated budget gave slightly higher mean
+fitness on TrpB, while even allocation gave higher mean scores on GB1 and
+TF-Bind-8.
+
+\paragraph{Selection on the same measurements.}
+To give both selection rules the same observations, we computed $R^2$ on
+the calibration batch and kept the budget set by witness rank.
+On TrpB the two rules gave nearly identical mean fitness (0.760 and 0.761).
+On GB1, selection by batch $R^2$ chose pairwise ridge on all 15 splits and
+gave the highest mean fitness (1.996). Computing $R^2$ on 16 random validation
+examples instead gave 1.686.
+
+\begin{table}[H]
+\caption{\textbf{Budget allocation, model selection and evaluation of a new ensemble.}
+Each distinct calibration sequence counts once per split. Scores are means of
+the best held-out result over 15 splits. The individual model benchmark is the
+mean of the highest $R^2$ among the four models on each split.}
+\label{tab:controls}
+\centering
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lccc@{}}
+\toprule
+Measure or selection rule & TF-Bind-8 & TrpB & GB1 \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Totals across 15 splits}} \\
+Calibration measurements & 198 & 225 & 232 \\
+Held-out tests & 51 & 57 & 54 \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Mean best held-out score at equal total cost}} \\
+Witness rank protocol & 0.964 & 0.761 & 1.893 \\
+Even allocation with shortlist selection & 0.970 & 0.757 & 1.897 \\
+Calibrated budget with selection by batch $R^2$ & 0.968 & 0.760 & 1.996 \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Mean predictive accuracy on the held-out half of each pool}} \\
+Highest individual $R^2$ & 0.571 & 0.394 & 0.534 \\
+Ensemble $R^2$ & 0.598 & 0.499 & 0.637 \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Switching from the incumbent to the ensemble (15 splits)}} \\
+Splits where switching would improve the score & 5 & 6 & 3 \\
+Switches recommended by the protocol & 3 & 3 & 1 \\
+Recommended switches that improved the score & 2 & 2 & 1 \\
+Mean best score if always switching & 0.972 & 0.724 & 1.811 \\
+Mean best score after screening & 0.963 & 0.756 & 1.922 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Screening the ensemble.}
+We fitted a linear combination of the four predictions by least squares on each
+validation set, with nonnegative coefficients and a free intercept. We kept the
+incumbent, batch and testing budget fixed. The ensemble had the highest $R^2$
+on the held-out half of every pool. Screening led to seven switches, five of
+which improved the best measured outcome. The original batches missed the other
+nine opportunities to improve on the incumbent.
+
+\clearpage
+\section{Electrolyte measurements and model predictions}
+\label{app:wetlab}
+
+The benchmark spans a broad range of electrolytes, while the laboratory comparison
+fixes salt concentration and temperature. We checked how the training fold and any
+overlap with the benchmark affected the rankings under these conditions.
+
+\paragraph{Common training and test data.}
+We used the same CALiSol-23 benchmark for AttentiveFP~\citep{xiong2020pushing},
+SMI-TED-IC~\citep{zohair2025chemical}, MolSets~\citep{zhang2024learning},
+MM-MoLFormer~\citep{soares2023capturing}, GeoMix~\citep{li2025geometric},
+F-GCN~\citep{sharma2023formulation}, XGBoost~\citep{chen2016xgboost} and
+PerForm~\citep{mondonico2026predicting}. The benchmark reserves 10\% for testing and uses five
+cross-validation folds on the rest. The panel excluded from all splits comprises
+LiBF$_4$ in PC or PC:DEC, LiPF$_6$ in PC and LiTFSI in 1,2-dimethoxyethane (DME).
+None of these formulations appeared in the calibration batch.
+
+On the shared test set, all eight models had $R^2\geq0.950$ (Table~\ref{tab:calisol-r2},
+Figure~\ref{fig:calisol}). Applying the trained models to the test inputs without refitting
+reproduced every stored prediction within $1.1\times10^{-5}$ in $\log_{10}$ units.
+We predicted all nine formulations together because GeoMix handles a single input differently.
+
+\begin{table}[H]
+\caption{\textbf{Test $R^2$ for $\log_{10}$ conductivity on 1{,}028 CALiSol-23 measurements.}
+The middle column scores the mean prediction in log units. The last gives the mean and standard
+deviation of the five individual scores.}
+\label{tab:calisol-r2}
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+Model & $R^2$ of mean prediction & Fold $R^2$ (mean $\pm$ SD) \\
+\midrule
+PerForm & 0.986 & $0.984\pm0.002$ \\
+AttentiveFP & 0.981 & $0.978\pm0.004$ \\
+SMI-TED-IC & 0.976 & $0.963\pm0.018$ \\
+MolSets & 0.976 & $0.972\pm0.006$ \\
+MM-MoLFormer & 0.972 & $0.966\pm0.014$ \\
+GeoMix & 0.970 & $0.959\pm0.009$ \\
+F-GCN & 0.953 & $0.952\pm0.002$ \\
+XGBoost & 0.950 & $0.946\pm0.004$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/figs_calisol_parity.png}
+  \caption{\textbf{PerForm had the highest test $R^2$ on CALiSol-23.}
+  Each point compares the mean prediction over five folds with the measured value of
+  $\log_{10}\sigma$, where $\sigma$ is ionic conductivity in mS\,cm$^{-1}$.
+  The dashed line marks equality.}
+  \label{fig:calisol}
+\end{figure}
+
+\clearpage
+\paragraph{Ranking of electrolyte formulations.}
+The five carbonate formulations used PC, DEC and their 3:1, 1:1 and 1:3 mixtures by
+volume. The four ethers were 2-methyltetrahydrofuran (2-MeTHF), 1,2-diethoxyethane (DEE),
+diethylene glycol diethyl ether (DEGDEE) and 1,2-DMB.
+We averaged the five predictions in mS\,cm$^{-1}$ for the laboratory comparison
+(Table~\ref{tab:wetlab-predictions}). Averaging in $\log_{10}$ units as in the benchmark
+preserved every nomination and witness rank. Although MM-MoLFormer placed PC:DEC 1:3
+third under this alternative, the protocol selected SMI-TED-IC under both averaging rules.
+
+\begin{table}[H]
+\caption{\textbf{Measured and predicted conductivities in the electrolyte test.} Values in
+mS\,cm$^{-1}$ for formulations with 1\,M LiTFSI at 23\,$^\circ$C. PC:DEC ratios are by volume. Predictions are
+five-fold means, and bold marks each model's nomination among the nine formulations of the batch.}
+\label{tab:wetlab-predictions}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+ & & \multicolumn{8}{c}{Predicted conductivity (mS\,cm$^{-1}$)} \\
+\cmidrule(lr){3-10}
+Formulation & Measured & PerForm & AttentiveFP & SMI-TED-IC & MolSets & MM-MoLFormer & GeoMix & XGBoost & F-GCN \\
+\midrule
+PC:DEC 1:1 & 5.91 & 6.27 & 6.44 & \textbf{7.77} & 6.17 & 6.75 & 5.59 & 7.26 & 6.78 \\
+PC:DEC 3:1 & 5.62 & 5.95 & 5.56 & 6.66 & 5.36 & 5.88 & 5.06 & 6.88 & 5.58 \\
+PC:DEC 1:3 & 5.40 & 5.13 & 5.18 & 5.80 & 6.93 & 6.14 & 5.38 & 7.14 & 6.70 \\
+PC & 5.37 & 4.97 & 4.66 & 5.02 & 4.64 & 5.05 & 4.06 & 5.25 & 3.48 \\
+DEC & 4.04 & 4.80 & 3.54 & 4.95 & 6.53 & 4.49 & 3.01 & \textbf{9.33} & 1.79 \\
+\midrule
+DEGDEE & 4.72 & 4.40 & 5.81 & 3.44 & 9.23 & 5.12 & 3.91 & 5.22 & 3.07 \\
+DEE & 4.37 & 4.36 & \textbf{10.02} & 5.44 & \textbf{12.71} & 6.15 & 2.73 & 8.67 & 3.38 \\
+2-MeTHF & 3.04 & 5.12 & 6.24 & 6.76 & 9.40 & \textbf{9.17} & \textbf{8.08} & 7.21 & 5.51 \\
+1,2-DMB & 1.93 & \textbf{8.32} & 3.51 & 5.66 & 4.60 & 5.68 & 0.86 & 6.41 & \textbf{8.25} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Variation across training folds.}
+To assess the effect of averaging predictions, we also ranked the formulations separately
+for each training fold. Of the 40 individual models, 33 missed the most conductive formulation.
+Among these, the median witness rank was two and the maximum was six (Table~\ref{tab:wetlab-folds}).
+Only SMI-TED-IC ranked the best formulation first in a majority of folds (four of five).
+
+\begin{table}[H]
+\caption{\textbf{Witness ranks by training fold.} At $\Delta=0$, a rank of $\infty$ means
+the model placed the most conductive formulation first.}
+\label{tab:wetlab-folds}
+\centering
+\small
+\begin{tabular}{l*{5}{c}}
+\toprule
+ & \multicolumn{5}{c}{Witness rank in predicted order} \\
+\cmidrule(lr){2-6}
+Model & Fold 1 & Fold 2 & Fold 3 & Fold 4 & Fold 5 \\
+\midrule
+PerForm & 2 & 2 & 2 & 2 & $\infty$ \\
+AttentiveFP & 2 & $\infty$ & 2 & 3 & 2 \\
+SMI-TED-IC & $\infty$ & 2 & $\infty$ & $\infty$ & $\infty$ \\
+MolSets & 2 & 2 & 4 & 6 & 2 \\
+MM-MoLFormer & 4 & 2 & 2 & $\infty$ & 2 \\
+GeoMix & 2 & 2 & 2 & 2 & 3 \\
+XGBoost & 4 & 2 & 2 & 2 & 2 \\
+F-GCN & 2 & 2 & 2 & 2 & 2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Overlap with the training data.}
+Of the measured formulations, only 1\,M LiTFSI in PC appears in CALiSol-23, in 33 measurements between
+$-55$ and 102\,$^\circ$C. The nearest, at 23.8\,$^\circ$C and 4.89\,mS\,cm$^{-1}$, is a training measurement in four
+folds and a validation measurement in the fifth. CALiSol-23 contains PC:DEC mixtures only with other
+salts, 2-MeTHF only with LiAsF$_6$, and DEC alone, DEE, DEGDEE, and 1,2-DMB only without salt.
+Excluding LiTFSI in PC from our batch left all witness ranks and shortlist scores unchanged.
+
+\clearpage
+\paragraph{Materials and measurements.}
+We purchased LiTFSI and all solvents from Sigma-Aldrich and used them as received.
+PC and DEC were both anhydrous (99.5\%). For calibration we used
+lithium bis(fluorosulfonyl)imide (LiFSI, 99.9\%, Arkema) and DME (99.5\%).
+
+We prepared the formulations in an argon-filled glovebox and measured conductivity at 23\,$^\circ$C
+in a two-electrode Swagelok cell. Polished stainless-steel electrodes of area 1\,cm$^2$ were
+spaced 1\,mm apart without a separator. We determined the cell constant $k$ using 1\,M LiFSI in DME
+as a 15\,mS\,cm$^{-1}$ reference. A BioLogic VSP potentiostat measured resistance $R_{\mathrm{el}}$
+at 500\,kHz. We calculated conductivity as $\sigma=k/R_{\mathrm{el}}$.
+
+\paragraph{Published checkpoints as new models.}
+To assess two models trained on different data splits, we kept the original batch and
+budget fixed and screened the published GeoMix~\citep{li2025geometric} and
+SMI-TED-IC~\citep{zohair2025chemical} checkpoints, which achieved $R^2=0.97$ and $0.94$
+on their own CALiSol-23 splits.
+The authors fine-tuned SMI-TED-IC on literature data including CALiSol-23.
+With three tests, the best conductivities on the two shortlists were 4.72 and
+4.37\,mS\,cm$^{-1}$, respectively (Figure~\ref{fig:published}, Table~\ref{tab:wetlab-published}).
+Both fell short of the incumbent's 5.91\,mS\,cm$^{-1}$ (Table~\ref{tab:screening}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\linewidth]{figures/figs_published_weights.png}
+  \caption{\textbf{Neither published checkpoint ranked the most conductive mixture in its top three.}
+  Bars show measured conductivity in predicted order. Shading marks the three recommendations
+  and black marks the first witness. GeoMix ranked PC:DEC 1:1 sixth and SMI-TED-IC fourth.}
+  \label{fig:published}
+\end{figure}
+
+\begin{table}[H]
+\caption{\textbf{Predictions of the published checkpoints.} Conductivities are in mS\,cm$^{-1}$.
+Predicted rank runs from 1 (first choice) to 9 (last). Witness ranks use $\Delta=0$.}
+\label{tab:wetlab-published}
+\centering
+\small
+\begin{tabular}{lrrcrc}
+\toprule
+ & & \multicolumn{2}{c}{GeoMix} & \multicolumn{2}{c}{SMI-TED-IC} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Formulation & Measured & Predicted & Predicted rank & Predicted & Predicted rank \\
+\midrule
+PC:DEC 1:1 & 5.91 &  6.27 & 6 &  6.26 & 4 \\
+PC:DEC 3:1 & 5.62 &  5.67 & 7 &  6.04 & 5 \\
+PC:DEC 1:3 & 5.40 &  9.03 & 4 &  5.86 & 7 \\
+PC         & 5.37 &  4.22 & 8 &  5.90 & 6 \\
+DEC        & 4.04 &  4.02 & 9 &  5.44 & 9 \\
+DEGDEE     & 4.72 & 10.81 & 1 &  5.63 & 8 \\
+DEE        & 4.37 & 10.79 & 2 &  7.98 & 3 \\
+2-MeTHF    & 3.04 &  8.93 & 5 &  8.98 & 2 \\
+1,2-DMB    & 1.93 &  9.96 & 3 & 12.87 & 1 \\
+\midrule
+\multicolumn{2}{l}{Witness rank $\wrank$} & & 4 & & 2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\section{Pool size and witness rank}
+\label{app:scaling}
+
+We measured zero-margin witness ranks in nested subsets of TF-Bind-8, TrpB
+and GB1 to see how the testing cost changed as the pools grew. Across models
+and pools of 1{,}000 to 152{,}929 sequences, median finite ranks ranged from
+two to six (Figure~\ref{fig:scaling}). Of 840 rankings, 817 contained a
+witness and 805 revealed one within 64 tests. In the three full pools,
+every ranking revealed a witness within 64 tests.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.64\linewidth]{figures/figA_scaling_rank.png}
+  \caption{\textbf{Median witness ranks remained small as the sequence pools grew.}
+  Gray squares and bars show the median and range of the model and dataset medians
+  at each pool size. The colored curves illustrate four hypothetical placements of
+  the first witness, from a fixed rank of eight to halfway down the list.}
+  \label{fig:scaling}
+\end{figure}
+
+\FloatBarrier
+
+\clearpage
+\section{Neural network configuration selection}
+\label{app:configs}
+
+We replayed the searches in Section~\ref{sec:config-search} on 15 splits
+per task to distinguish the cost of measuring a calibration batch from
+the effect of varying the budget. ExtraTrees~\citep{geurts2006extremely},
+CatBoost~\citep{prokhorenkova2018catboost}, XGBoost~\citep{chen2016xgboost} and
+TabM~\citep{gorishniy2025tabm} predicted accuracy from seven hyperparameters.
+Each split used 512 training configurations, 256 for validation and 616 each
+for calibration and evaluation. We fitted a linear ensemble with nonnegative
+weights on the validation set and withheld it from calibration.
+
+\paragraph{Testing order.}
+In an exploratory analysis we kept each model's first choice fixed and
+computed the probability of finding a witness in 15 uniform draws without
+replacement from the other 615 configurations (Equation~\eqref{eq:random-null}).
+The rates in Section~\ref{sec:config-search} include all four models on all
+525 splits, including rankings without a witness. The advantage of predicted
+order was 31.6 percentage points (95\% interval $[25.2,\,38.0]$ from 20{,}000
+paired bootstrap resamples of the 35 tasks).
+
+\paragraph{Cost of calibration.}
+Pooling the four leading configurations from each model yielded a witness
+on 474 of 525 splits at zero margin. We doubled each model's contribution
+until a witness appeared or the pool was exhausted, obtaining 17 more budgets.
+On the remaining 34 splits every model ranked an optimal configuration first.
+These searches used 20{,}944 of the 27{,}895 calibration evaluations.
+
+\paragraph{Allocation of the testing budget.}
+Witness rank allocated 3{,}183 held-out tests across 491 eligible splits,
+with a median of three tests per split. To isolate the effect of adapting
+the budget, we redistributed each task's tests as evenly as possible across
+its splits. Both rules used the same calibration measurements. We repeated
+model selection at each assigned length, using the entire batch if it was
+shorter, and averaged over ties and assignments as in Appendix~\ref{sec:controls}.
+We averaged the best held-out accuracy over eligible splits within each task,
+then gave each of the 35 tasks equal weight.
+
+Mean accuracy was 80.358\% with witness rank and 80.340\% with even
+allocation. The difference of 0.018 percentage points had a 95\% interval
+of $[-0.102,\,0.148]$ from 20{,}000 paired bootstrap resamples of tasks.
+A fixed budget of four tests per split gave 80.379\% with a smaller total
+of 1{,}964 held-out tests. Costs count network evaluations, whose training
+times vary by configuration.
+
+\paragraph{Evaluating a new model.}
+In 80 of the 218 searches in Figure~\ref{fig:replacement} (right), the
+incumbent already attained the highest accuracy in the pool, leaving 138
+opportunities to improve. In the exploratory analysis of ties, we matched
+configurations by identifier. When several models shared first place on
+the calibration batch, we counted a match only if the same configuration
+attained the best accuracy on every winning shortlist and the ensemble's.
+Of the 27 switches recommended across all eligible splits, six improved
+accuracy, 16 left it unchanged and five reduced it.
+
+\paragraph{When calibration requires new measurements.}
+In an exploratory comparison, we stopped after the initial batch and used four
+tests on the 51 splits without a witness. Spending 5{,}534 evaluations on calibration
+and 1{,}926 on held-out configurations gave 80.349\% mean accuracy. Selecting by
+validation $R^2$ and distributing all 7{,}460 evaluations evenly within tasks for
+direct testing gave 80.606\%. Both model choice and shortlist length changed.
+
+\paragraph{Successive improvements.}
+At zero margin, the second witness is the first later candidate in the
+ranking to outperform the first witness. Of 2{,}100
+held-out rankings, 1{,}737 contained a first improvement and 1{,}191 a second. Among rankings with a second witness, its median position was ten and the
+median wait after the first was six tests.
+By test four, 1{,}141 rankings had improved once or more and 319 at least twice.
+
+\end{document}

@@ -1,10 +1,8 @@
-# Environments and dependencies
+# Local environments and caches
 .venv*/
 venv*/
 .external/
 .tools/
-
-# Python caches and build outputs
 .cache/
 __pycache__/
 *.py[cod]
@@ -13,42 +11,59 @@ __pycache__/
 .coverage*
 .ruff_cache/
 .mypy_cache/
-/build/
-/dist/
-/htmlcov/
 
-# Generated arrays
-*.npz
-
-# Raw and processed data
+# Generated datasets, predictions and weights
 /data/**/raw/
 /data/**/*.parquet
 /data/**/*.npy
 /data/**/*.zip
 /data/**/*.xlsx
 !/data/gb1/elife-16965-supp1-v4.xlsx
-
-# Run outputs
 /results/
 /experiments/**
 !/experiments/**/
 !/experiments/**/*.py
-
-# Models and representation caches
+*.npz
 *.pt
 *.pth
 *.ckpt
 *.safetensors
 *.joblib
 
-# Archived experiments and local instructions
-/_archive/
-CLAUDE.md
-
-# Download bundles
+# Build outputs and LaTeX intermediates
+/build/
+/dist/
+/htmlcov/
 /slides.zip
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+.refcheck_cache.json
 
-# Editors and operating systems
+# Keep editorial drafts and local verification archives private
+/_archive/
+/notes/*
+!/notes/exploratory/
+!/notes/reproduction/
+/notes/reproduction/*
+!/notes/reproduction/checks/
+!/notes/reproduction/tables/
+/notes/reproduction/checks/*
+!/notes/reproduction/checks/cost_check.py
+!/notes/reproduction/checks/verify_lcbench.py
+!/notes/reproduction/checks/verify_measurements.py
+/notes/reproduction/tables/*
+!/notes/reproduction/tables/audit_counts.csv
+
+# Local configuration
+CLAUDE.md
+.claude/
 .DS_Store
 .idea/
 .vscode/

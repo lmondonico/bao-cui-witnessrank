@@ -1,0 +1,361 @@
+model,fold,family,formulation,predicted_ms_cm
+perform,1,carbonates,PC:DEC 1:1,6.62396
+perform,1,carbonates,PC:DEC 3:1,6.50665
+perform,1,carbonates,PC:DEC 1:3,4.80995
+perform,1,carbonates,PC,5.3137
+perform,1,carbonates,DEC,4.89893
+perform,1,ethers,DEGDEE,4.29272
+perform,1,ethers,DEE,4.30213
+perform,1,ethers,2-MeTHF,6.88982
+perform,1,ethers,"1,2-DMB",10.3366
+perform,2,carbonates,PC:DEC 1:1,6.30127
+perform,2,carbonates,PC:DEC 3:1,5.90845
+perform,2,carbonates,PC:DEC 1:3,5.19278
+perform,2,carbonates,PC,4.85957
+perform,2,carbonates,DEC,5.17
+perform,2,ethers,DEGDEE,5.29154
+perform,2,ethers,DEE,4.07395
+perform,2,ethers,2-MeTHF,5.16627
+perform,2,ethers,"1,2-DMB",7.18828
+perform,3,carbonates,PC:DEC 1:1,5.92521
+perform,3,carbonates,PC:DEC 3:1,5.67304
+perform,3,carbonates,PC:DEC 1:3,4.69502
+perform,3,carbonates,PC,4.84123
+perform,3,carbonates,DEC,4.33241
+perform,3,ethers,DEGDEE,4.16462
+perform,3,ethers,DEE,4.9411
+perform,3,ethers,2-MeTHF,4.82983
+perform,3,ethers,"1,2-DMB",7.77749
+perform,4,carbonates,PC:DEC 1:1,6.20449
+perform,4,carbonates,PC:DEC 3:1,5.70884
+perform,4,carbonates,PC:DEC 1:3,5.32899
+perform,4,carbonates,PC,4.77548
+perform,4,carbonates,DEC,4.94166
+perform,4,ethers,DEGDEE,4.45396
+perform,4,ethers,DEE,4.6408
+perform,4,ethers,2-MeTHF,4.60282
+perform,4,ethers,"1,2-DMB",10.8574
+perform,5,carbonates,PC:DEC 1:1,6.3135
+perform,5,carbonates,PC:DEC 3:1,5.95563
+perform,5,carbonates,PC:DEC 1:3,5.64345
+perform,5,carbonates,PC,5.0685
+perform,5,carbonates,DEC,4.66569
+perform,5,ethers,DEGDEE,3.81269
+perform,5,ethers,DEE,3.84186
+perform,5,ethers,2-MeTHF,4.13415
+perform,5,ethers,"1,2-DMB",5.43681
+fgcn,1,carbonates,PC:DEC 1:1,6.88508
+fgcn,1,carbonates,PC:DEC 3:1,5.6644
+fgcn,1,carbonates,PC:DEC 1:3,6.66303
+fgcn,1,carbonates,PC,3.40568
+fgcn,1,carbonates,DEC,1.69549
+fgcn,1,ethers,DEGDEE,3.09163
+fgcn,1,ethers,DEE,3.26344
+fgcn,1,ethers,2-MeTHF,5.27074
+fgcn,1,ethers,"1,2-DMB",8.24332
+fgcn,2,carbonates,PC:DEC 1:1,7.04586
+fgcn,2,carbonates,PC:DEC 3:1,5.50071
+fgcn,2,carbonates,PC:DEC 1:3,7.12377
+fgcn,2,carbonates,PC,3.32351
+fgcn,2,carbonates,DEC,1.90761
+fgcn,2,ethers,DEGDEE,3.18561
+fgcn,2,ethers,DEE,3.6146
+fgcn,2,ethers,2-MeTHF,6.20981
+fgcn,2,ethers,"1,2-DMB",8.43182
+fgcn,3,carbonates,PC:DEC 1:1,6.92582
+fgcn,3,carbonates,PC:DEC 3:1,5.80291
+fgcn,3,carbonates,PC:DEC 1:3,6.53579
+fgcn,3,carbonates,PC,3.62384
+fgcn,3,carbonates,DEC,1.86761
+fgcn,3,ethers,DEGDEE,2.56127
+fgcn,3,ethers,DEE,3.09649
+fgcn,3,ethers,2-MeTHF,5.19049
+fgcn,3,ethers,"1,2-DMB",7.54518
+fgcn,4,carbonates,PC:DEC 1:1,6.67308
+fgcn,4,carbonates,PC:DEC 3:1,5.54994
+fgcn,4,carbonates,PC:DEC 1:3,6.82263
+fgcn,4,carbonates,PC,3.5952
+fgcn,4,carbonates,DEC,1.79582
+fgcn,4,ethers,DEGDEE,3.39711
+fgcn,4,ethers,DEE,3.69388
+fgcn,4,ethers,2-MeTHF,6.06892
+fgcn,4,ethers,"1,2-DMB",8.85822
+fgcn,5,carbonates,PC:DEC 1:1,6.38515
+fgcn,5,carbonates,PC:DEC 3:1,5.35965
+fgcn,5,carbonates,PC:DEC 1:3,6.33013
+fgcn,5,carbonates,PC,3.46232
+fgcn,5,carbonates,DEC,1.68115
+fgcn,5,ethers,DEGDEE,3.09334
+fgcn,5,ethers,DEE,3.24892
+fgcn,5,ethers,2-MeTHF,4.82806
+fgcn,5,ethers,"1,2-DMB",8.15904
+xgboost,1,carbonates,PC:DEC 1:1,7.45581
+xgboost,1,carbonates,PC:DEC 3:1,7.09601
+xgboost,1,carbonates,PC:DEC 1:3,7.01966
+xgboost,1,carbonates,PC,5.52066
+xgboost,1,carbonates,DEC,8.82203
+xgboost,1,ethers,DEGDEE,5.43465
+xgboost,1,ethers,DEE,9.3483
+xgboost,1,ethers,2-MeTHF,7.7381
+xgboost,1,ethers,"1,2-DMB",5.79765
+xgboost,2,carbonates,PC:DEC 1:1,7.22454
+xgboost,2,carbonates,PC:DEC 3:1,6.46271
+xgboost,2,carbonates,PC:DEC 1:3,7.583
+xgboost,2,carbonates,PC,5.09099
+xgboost,2,carbonates,DEC,9.31202
+xgboost,2,ethers,DEGDEE,4.50084
+xgboost,2,ethers,DEE,8.30766
+xgboost,2,ethers,2-MeTHF,7.36171
+xgboost,2,ethers,"1,2-DMB",6.37266
+xgboost,3,carbonates,PC:DEC 1:1,7.527
+xgboost,3,carbonates,PC:DEC 3:1,7.35059
+xgboost,3,carbonates,PC:DEC 1:3,6.95228
+xgboost,3,carbonates,PC,5.05757
+xgboost,3,carbonates,DEC,9.17527
+xgboost,3,ethers,DEGDEE,5.42664
+xgboost,3,ethers,DEE,8.36497
+xgboost,3,ethers,2-MeTHF,6.74302
+xgboost,3,ethers,"1,2-DMB",6.20722
+xgboost,4,carbonates,PC:DEC 1:1,6.98422
+xgboost,4,carbonates,PC:DEC 3:1,6.42118
+xgboost,4,carbonates,PC:DEC 1:3,7.26997
+xgboost,4,carbonates,PC,5.75361
+xgboost,4,carbonates,DEC,9.36538
+xgboost,4,ethers,DEGDEE,5.07722
+xgboost,4,ethers,DEE,7.77239
+xgboost,4,ethers,2-MeTHF,7.08331
+xgboost,4,ethers,"1,2-DMB",6.60411
+xgboost,5,carbonates,PC:DEC 1:1,7.10378
+xgboost,5,carbonates,PC:DEC 3:1,7.06603
+xgboost,5,carbonates,PC:DEC 1:3,6.86858
+xgboost,5,carbonates,PC,4.82587
+xgboost,5,carbonates,DEC,9.99327
+xgboost,5,ethers,DEGDEE,5.6448
+xgboost,5,ethers,DEE,9.56772
+xgboost,5,ethers,2-MeTHF,7.11064
+xgboost,5,ethers,"1,2-DMB",7.04613
+geomix,1,carbonates,PC:DEC 1:1,5.6934
+geomix,1,carbonates,PC:DEC 3:1,6.16851
+geomix,1,carbonates,PC:DEC 1:3,4.38811
+geomix,1,carbonates,PC,3.91589
+geomix,1,carbonates,DEC,3.13736
+geomix,1,ethers,DEGDEE,3.74246
+geomix,1,ethers,DEE,1.50417
+geomix,1,ethers,2-MeTHF,6.35989
+geomix,1,ethers,"1,2-DMB",0.0266705
+geomix,2,carbonates,PC:DEC 1:1,6.09187
+geomix,2,carbonates,PC:DEC 3:1,5.20924
+geomix,2,carbonates,PC:DEC 1:3,6.07569
+geomix,2,carbonates,PC,3.0522
+geomix,2,carbonates,DEC,3.74283
+geomix,2,ethers,DEGDEE,3.54969
+geomix,2,ethers,DEE,3.203
+geomix,2,ethers,2-MeTHF,10.7146
+geomix,2,ethers,"1,2-DMB",0.100061
+geomix,3,carbonates,PC:DEC 1:1,5.08345
+geomix,3,carbonates,PC:DEC 3:1,4.2106
+geomix,3,carbonates,PC:DEC 1:3,5.64647
+geomix,3,carbonates,PC,4.84899
+geomix,3,carbonates,DEC,3.57933
+geomix,3,ethers,DEGDEE,4.28459
+geomix,3,ethers,DEE,4.81419
+geomix,3,ethers,2-MeTHF,8.00328
+geomix,3,ethers,"1,2-DMB",1.91406
+geomix,4,carbonates,PC:DEC 1:1,5.80909
+geomix,4,carbonates,PC:DEC 3:1,5.35289
+geomix,4,carbonates,PC:DEC 1:3,5.02722
+geomix,4,carbonates,PC,4.31926
+geomix,4,carbonates,DEC,2.33966
+geomix,4,ethers,DEGDEE,3.33967
+geomix,4,ethers,DEE,1.25761
+geomix,4,ethers,2-MeTHF,9.94402
+geomix,4,ethers,"1,2-DMB",1.64995
+geomix,5,carbonates,PC:DEC 1:1,5.24929
+geomix,5,carbonates,PC:DEC 3:1,4.35123
+geomix,5,carbonates,PC:DEC 1:3,5.76015
+geomix,5,carbonates,PC,4.17829
+geomix,5,carbonates,DEC,2.25063
+geomix,5,ethers,DEGDEE,4.64427
+geomix,5,ethers,DEE,2.87988
+geomix,5,ethers,2-MeTHF,5.35424
+geomix,5,ethers,"1,2-DMB",0.596155
+smited,1,carbonates,PC:DEC 1:1,8.44996
+smited,1,carbonates,PC:DEC 3:1,7.31443
+smited,1,carbonates,PC:DEC 1:3,6.11361
+smited,1,carbonates,PC,5.52773
+smited,1,carbonates,DEC,5.94813
+smited,1,ethers,DEGDEE,4.48122
+smited,1,ethers,DEE,6.5384
+smited,1,ethers,2-MeTHF,6.11399
+smited,1,ethers,"1,2-DMB",6.30959
+smited,2,carbonates,PC:DEC 1:1,7.07675
+smited,2,carbonates,PC:DEC 3:1,6.45802
+smited,2,carbonates,PC:DEC 1:3,6.3379
+smited,2,carbonates,PC,4.5576
+smited,2,carbonates,DEC,4.11992
+smited,2,ethers,DEGDEE,2.89071
+smited,2,ethers,DEE,5.1534
+smited,2,ethers,2-MeTHF,7.79112
+smited,2,ethers,"1,2-DMB",5.70734
+smited,3,carbonates,PC:DEC 1:1,7.6443
+smited,3,carbonates,PC:DEC 3:1,6.94261
+smited,3,carbonates,PC:DEC 1:3,5.17706
+smited,3,carbonates,PC,5.6917
+smited,3,carbonates,DEC,4.7845
+smited,3,ethers,DEGDEE,2.94027
+smited,3,ethers,DEE,4.58841
+smited,3,ethers,2-MeTHF,7.1114
+smited,3,ethers,"1,2-DMB",5.79198
+smited,4,carbonates,PC:DEC 1:1,8.70236
+smited,4,carbonates,PC:DEC 3:1,6.55455
+smited,4,carbonates,PC:DEC 1:3,6.64592
+smited,4,carbonates,PC,5.46403
+smited,4,carbonates,DEC,5.52456
+smited,4,ethers,DEGDEE,3.95987
+smited,4,ethers,DEE,6.17582
+smited,4,ethers,2-MeTHF,7.36389
+smited,4,ethers,"1,2-DMB",6.43724
+smited,5,carbonates,PC:DEC 1:1,6.98544
+smited,5,carbonates,PC:DEC 3:1,6.04968
+smited,5,carbonates,PC:DEC 1:3,4.72737
+smited,5,carbonates,PC,3.86355
+smited,5,carbonates,DEC,4.38735
+smited,5,ethers,DEGDEE,2.90838
+smited,5,ethers,DEE,4.72251
+smited,5,ethers,2-MeTHF,5.40769
+smited,5,ethers,"1,2-DMB",4.06658
+attentivefp,1,carbonates,PC:DEC 1:1,7.74799
+attentivefp,1,carbonates,PC:DEC 3:1,5.74461
+attentivefp,1,carbonates,PC:DEC 1:3,5.73509
+attentivefp,1,carbonates,PC,4.30293
+attentivefp,1,carbonates,DEC,4.20258
+attentivefp,1,ethers,DEGDEE,7.87042
+attentivefp,1,ethers,DEE,7.32683
+attentivefp,1,ethers,2-MeTHF,6.25424
+attentivefp,1,ethers,"1,2-DMB",0.600172
+attentivefp,2,carbonates,PC:DEC 1:1,6.28533
+attentivefp,2,carbonates,PC:DEC 3:1,5.40213
+attentivefp,2,carbonates,PC:DEC 1:3,5.2427
+attentivefp,2,carbonates,PC,4.43442
+attentivefp,2,carbonates,DEC,3.36477
+attentivefp,2,ethers,DEGDEE,3.53026
+attentivefp,2,ethers,DEE,5.50029
+attentivefp,2,ethers,2-MeTHF,4.68063
+attentivefp,2,ethers,"1,2-DMB",0.835492
+attentivefp,3,carbonates,PC:DEC 1:1,5.78107
+attentivefp,3,carbonates,PC:DEC 3:1,5.56407
+attentivefp,3,carbonates,PC:DEC 1:3,5.39053
+attentivefp,3,carbonates,PC,4.76938
+attentivefp,3,carbonates,DEC,4.51208
+attentivefp,3,ethers,DEGDEE,4.3166
+attentivefp,3,ethers,DEE,5.79768
+attentivefp,3,ethers,2-MeTHF,5.77451
+attentivefp,3,ethers,"1,2-DMB",10.1247
+attentivefp,4,carbonates,PC:DEC 1:1,6.00356
+attentivefp,4,carbonates,PC:DEC 3:1,5.18801
+attentivefp,4,carbonates,PC:DEC 1:3,3.9721
+attentivefp,4,carbonates,PC,5.2385
+attentivefp,4,carbonates,DEC,2.79775
+attentivefp,4,ethers,DEGDEE,6.57301
+attentivefp,4,ethers,DEE,10.6124
+attentivefp,4,ethers,2-MeTHF,8.2249
+attentivefp,4,ethers,"1,2-DMB",5.38033
+attentivefp,5,carbonates,PC:DEC 1:1,6.36044
+attentivefp,5,carbonates,PC:DEC 3:1,5.88186
+attentivefp,5,carbonates,PC:DEC 1:3,5.57068
+attentivefp,5,carbonates,PC,4.54052
+attentivefp,5,carbonates,DEC,2.81565
+attentivefp,5,ethers,DEGDEE,6.76947
+attentivefp,5,ethers,DEE,20.8867
+attentivefp,5,ethers,2-MeTHF,6.25738
+attentivefp,5,ethers,"1,2-DMB",0.602643
+molformer,1,carbonates,PC:DEC 1:1,6.2801
+molformer,1,carbonates,PC:DEC 3:1,5.36112
+molformer,1,carbonates,PC:DEC 1:3,5.76153
+molformer,1,carbonates,PC,4.69891
+molformer,1,carbonates,DEC,4.1472
+molformer,1,ethers,DEGDEE,5.00017
+molformer,1,ethers,DEE,8.60538
+molformer,1,ethers,2-MeTHF,8.48099
+molformer,1,ethers,"1,2-DMB",6.3087
+molformer,2,carbonates,PC:DEC 1:1,5.33548
+molformer,2,carbonates,PC:DEC 3:1,5.33782
+molformer,2,carbonates,PC:DEC 1:3,4.82089
+molformer,2,carbonates,PC,5.22856
+molformer,2,carbonates,DEC,2.54233
+molformer,2,ethers,DEGDEE,4.51238
+molformer,2,ethers,DEE,6.45809
+molformer,2,ethers,2-MeTHF,8.82428
+molformer,2,ethers,"1,2-DMB",5.09234
+molformer,3,carbonates,PC:DEC 1:1,6.77572
+molformer,3,carbonates,PC:DEC 3:1,5.73981
+molformer,3,carbonates,PC:DEC 1:3,6.99346
+molformer,3,carbonates,PC,4.89253
+molformer,3,carbonates,DEC,6.31746
+molformer,3,ethers,DEGDEE,5.95243
+molformer,3,ethers,DEE,6.65346
+molformer,3,ethers,2-MeTHF,10.9834
+molformer,3,ethers,"1,2-DMB",5.27766
+molformer,4,carbonates,PC:DEC 1:1,8.41417
+molformer,4,carbonates,PC:DEC 3:1,6.88637
+molformer,4,carbonates,PC:DEC 1:3,6.79884
+molformer,4,carbonates,PC,5.34273
+molformer,4,carbonates,DEC,4.91351
+molformer,4,ethers,DEGDEE,6.06345
+molformer,4,ethers,DEE,5.19175
+molformer,4,ethers,2-MeTHF,8.15336
+molformer,4,ethers,"1,2-DMB",5.55492
+molformer,5,carbonates,PC:DEC 1:1,6.94391
+molformer,5,carbonates,PC:DEC 3:1,6.09876
+molformer,5,carbonates,PC:DEC 1:3,6.30669
+molformer,5,carbonates,PC,5.08748
+molformer,5,carbonates,DEC,4.51958
+molformer,5,ethers,DEGDEE,4.07792
+molformer,5,ethers,DEE,3.86125
+molformer,5,ethers,2-MeTHF,9.40952
+molformer,5,ethers,"1,2-DMB",6.18423
+molsets,1,carbonates,PC:DEC 1:1,6.48216
+molsets,1,carbonates,PC:DEC 3:1,5.918
+molsets,1,carbonates,PC:DEC 1:3,7.05461
+molsets,1,carbonates,PC,4.8846
+molsets,1,carbonates,DEC,7.47017
+molsets,1,ethers,DEGDEE,16.4365
+molsets,1,ethers,DEE,19.8725
+molsets,1,ethers,2-MeTHF,11.1465
+molsets,1,ethers,"1,2-DMB",2.42158
+molsets,2,carbonates,PC:DEC 1:1,6.34651
+molsets,2,carbonates,PC:DEC 3:1,5.31075
+molsets,2,carbonates,PC:DEC 1:3,7.18425
+molsets,2,carbonates,PC,4.73686
+molsets,2,carbonates,DEC,5.92109
+molsets,2,ethers,DEGDEE,8.5007
+molsets,2,ethers,DEE,9.02706
+molsets,2,ethers,2-MeTHF,12.2796
+molsets,2,ethers,"1,2-DMB",1.91349
+molsets,3,carbonates,PC:DEC 1:1,6.09816
+molsets,3,carbonates,PC:DEC 3:1,5.11546
+molsets,3,carbonates,PC:DEC 1:3,6.9554
+molsets,3,carbonates,PC,4.5215
+molsets,3,carbonates,DEC,7.58425
+molsets,3,ethers,DEGDEE,6.31646
+molsets,3,ethers,DEE,19.6864
+molsets,3,ethers,2-MeTHF,7.748
+molsets,3,ethers,"1,2-DMB",0.602163
+molsets,4,carbonates,PC:DEC 1:1,6.0917
+molsets,4,carbonates,PC:DEC 3:1,5.47886
+molsets,4,carbonates,PC:DEC 1:3,6.71985
+molsets,4,carbonates,PC,4.74369
+molsets,4,carbonates,DEC,6.93842
+molsets,4,ethers,DEGDEE,10.3795
+molsets,4,ethers,DEE,8.65041
+molsets,4,ethers,2-MeTHF,7.63791
+molsets,4,ethers,"1,2-DMB",8.56342
+molsets,5,carbonates,PC:DEC 1:1,5.82962
+molsets,5,carbonates,PC:DEC 3:1,4.98584
+molsets,5,carbonates,PC:DEC 1:3,6.7417
+molsets,5,carbonates,PC,4.30023
+molsets,5,carbonates,DEC,4.7349
+molsets,5,ethers,DEGDEE,4.50382
+molsets,5,ethers,DEE,6.31813
+molsets,5,ethers,2-MeTHF,8.17575
+molsets,5,ethers,"1,2-DMB",9.48104
