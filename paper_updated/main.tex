@@ -266,8 +266,10 @@ transcription factor binding to DNA~\citep{barrera2016survey,trabucco2022design}
 We reserved all sequences outside the \hyperref[sec:splits]{training and validation sets} for the audit, leaving
 selection pools of 45{,}570 to 152{,}929 sequences (Appendix~\ref{app:protocol}).
 
-We audited 200 nominations from ridge regression, ExtraTrees~\citep{geurts2006extremely,pedregosa2011scikit},
-a pairwise ranking model and a conservative surrogate~\citep{trabucco2021conservative}.
+We audited 200 nominations from ridge regression~\citep{hoerl1970ridge},
+ExtraTrees~\citep{geurts2006extremely,pedregosa2011scikit},
+a pairwise model trained with the RankNet loss~\citep{burges2005learning}
+and a conservative surrogate~\citep{trabucco2021conservative}.
 On GB1, TrpB and TF-Bind-8, ridge regression included pairwise interactions (pairwise ridge).
 Another 30 came from two offline optimizers, RaM-ListNet~\citep{tan2025offline,cao2007learning} and
 Conservative Objective Models~\citep{trabucco2021conservative}. For both optimizers we audited the candidate with
@@ -513,11 +515,10 @@ than any component model. Its shortlist improved the best outcome in
 \section{Model selection for battery electrolytes}
 \label{sec:wetlab}
 
-For a laboratory considering a new model, the practical issue is whether
-following its recommendations would improve the best result attainable
-with the same number of experiments. We used a single batch of battery
-electrolytes to compare eight predictors of ionic conductivity trained on
-the same splits of CALiSol-23~\citep{deblasio2024calisol}.
+The sequence studies used separate pools for model selection and evaluation.
+To illustrate what a laboratory can learn from a single measured batch, we
+compared eight predictors of electrolyte conductivity trained and tested
+on the same splits of CALiSol-23~\citep{deblasio2024calisol}.
 PerForm~\citep{mondonico2026predicting} had the highest test $R^2$ (0.986)
 for $\log_{10}$ conductivity. We treated it as a new release and used the
 other seven models to set the budget and select the incumbent.
@@ -525,10 +526,14 @@ other seven models to set the budget and select the incumbent.
 The nine electrolytes contained 1\,M lithium bis(trifluoromethanesulfonyl)imide
 (LiTFSI) in different solvents or mixtures. Each model ranked the formulations
 by its mean prediction over five folds. We measured conductivity $\sigma$ once per
-formulation at 23\,$^\circ$C (Appendix~\ref{app:wetlab}). For five existing
-models the second choice was more conductive than the first, while MolSets
-first improved at rank three. Only SMI-TED-IC~\citep{zohair2025chemical}
-ranked the most conductive formulation first, so it had no witness.
+formulation at 23\,$^\circ$C (Appendix~\ref{app:wetlab}).
+The second choice was more conductive than the first for
+AttentiveFP~\citep{xiong2020pushing}, MM-MoLFormer~\citep{soares2023capturing},
+GeoMix~\citep{li2025geometric}, F-GCN~\citep{sharma2023formulation} and
+XGBoost~\citep{chen2016xgboost}. The first witness for
+MolSets~\citep{zhang2024learning} appeared at rank three, whereas
+SMI-TED-IC~\citep{zohair2025chemical} had no witness because it ranked
+the most conductive formulation first.
 
 \begin{figure}[!htbp]
   \centering
@@ -587,11 +592,17 @@ for 1,2-dimethoxybenzene (1,2-DMB).
 \section{Neural network hyperparameter search}
 \label{sec:config-search}
 
-The electrolyte study uses a single batch, whereas recorded network
-training runs let us evaluate the selected model on new configurations.
-LCBench~\citep{zimmer2021autopytorch} provides 2{,}000 configurations for each
-of 35 classification tasks. Four models predicted validation accuracy after
-50 epochs from the hyperparameters alone. We used 15 splits per task.
+The electrolyte comparison applies to the formulations already tested.
+In neural network search, recorded training runs let us evaluate the
+consequences of switching models on new configurations, with one training
+run per test.
+LCBench~\citep{zimmer2021autopytorch} provides 2{,}000 configurations for
+each of 35 classification tasks. We evaluated three tree ensembles
+(ExtraTrees~\citep{geurts2006extremely},
+CatBoost~\citep{prokhorenkova2018catboost} and XGBoost~\citep{chen2016xgboost})
+and the neural predictor TabM~\citep{gorishniy2025tabm} on 15 splits per
+task. Each model used seven hyperparameters to predict validation
+accuracy after 50 epochs.
 
 At the margin of $0.05\,\mathrm{SD}$ used in Figure~\ref{fig:audit}b,
 1{,}309 of the 2{,}100 held-out rankings contained a witness, with a median
@@ -609,7 +620,7 @@ a better network on 195 (Figure~\ref{fig:replacement}b).
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\linewidth]{figures/fig_replacement.pdf}
+  \includegraphics[width=0.95\linewidth]{figures/fig_replacement.pdf}
   \caption{\textbf{The more accurate predictor found a better candidate
   in fewer than half the splits in each comparison.} Each row includes
   only splits where the new predictor led all four original models in held-out
@@ -632,27 +643,28 @@ TabICLv2 gave higher mean accuracy than switching only when it won on the batch.
 \label{sec:discussion}
 \label{sec:conclusion}
 
-A new model improves the outcome of a search only if its shortlist
-includes a better candidate within the testing budget. In the electrolyte study,
-switching models would have replaced the most conductive formulation
-with the least conductive one at a budget of one test. With three tests,
-both shortlists included the two most conductive mixtures.
+When only a few candidates can be tested, the relevant comparison is the best
+outcome each model can deliver with the same number of tests. We introduced
+witness rank to measure how many tests it takes to improve on a model's
+first choice. In the protein and DNA studies, median finite ranks stayed
+between two and six as the pools grew from 1{,}000 to more than 150{,}000 candidates
+(Appendix~\ref{app:scaling}).
 
-Witness rank gives a laboratory a way to estimate how far to search for
-a first improvement when pool size offers little guidance. As the sequence
-pools grew from 1{,}000 to more than 150{,}000 candidates, median finite
-ranks stayed between two and six (Appendix~\ref{app:scaling}). In network
-search, we also recorded the \emph{second witness}, the next configuration
-to outperform the first witness. Counting any increase in accuracy, we found
-a second witness in 1{,}191 rankings, a median of six tests after the first
-(Appendix~\ref{app:configs}).
+Our protocol sets a common shortlist length by rounding up the mean
+finite witness rank on a measured batch. It then selects the model with
+the best measured outcomes on its shortlist. Across two protein datasets,
+the protocol selected a model that attained the best held-out score in
+19 of 30 splits, compared with 12 for selection by validation $R^2$,
+counting shared first places.
 
-A batch assembled from existing models can omit a new model's strongest
-recommendations. In the sequence study, adding up to four of the new
-model's candidates revealed three of seven improvements that the original
-batch missed (Appendix~\ref{sec:replacement}). A laboratory can therefore
-use existing measurements for an initial comparison and reserve further
-tests for leading candidates missing from the batch.
+The same batch and budget let researchers assess a new model before
+adopting it. In the electrolyte study, the incumbent and its more accurate
+challenger both ranked the two most conductive mixtures in their top three.
+In network search, even when a new predictor led all four existing models
+in $R^2$, switching yielded a better network in fewer than half the
+comparisons (Appendix~\ref{app:configs}). Because the original batch can
+omit a new model's strongest recommendations (Appendix~\ref{sec:replacement}),
+we recommend reserving further tests for its top candidates outside the batch.
 
 \section*{Code and data availability}
 The repository at \url{https://github.com/lmondonico/bao-cui-witnessrank}
@@ -964,7 +976,7 @@ RaM-ListNet~\citep{tan2025offline} fits the distribution of measured scores with
 the ListNet loss~\citep{cao2007learning}. The main audits used 256 lists sampled online per epoch.
 The full schedule uses 10{,}000 fixed lists of length 1{,}000, split into 8{,}000 training and
 2{,}000 validation lists, with 128 lists per batch. The network has two hidden layers of width 2{,}048.
-After 100 epochs, Adam optimizes candidates for 100 steps from 128 starting points. A TF-Bind-8
+After 100 epochs, Adam~\citep{kingma2015adam} optimizes candidates for 100 steps from 128 starting points. A TF-Bind-8
 reference run gave a normalized score consistent with the published results. Under the full schedule,
 median witness ranks were 3 on TF-Bind-8, 2 on TrpB and 4 on GB1.
 
@@ -978,11 +990,11 @@ model and 16 for the ranking model.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\linewidth]{figures/figA_published_methods.pdf}
+  \includegraphics[width=0.95\linewidth]{figures/figA_published_methods.pdf}
   \caption{\textbf{Eight tests revealed a witness in 24 of the 30 rankings.}
-  Both models missed the pool optimum on every split. Each bar shows how many
-  of the five splits yielded their first witness in each test interval,
-  counting the model's first choice as test one.}
+  Each pair of bars compares RaM-ListNet (Ranking) with Conservative Objective
+  Models (Conservative) on five splits. Colors indicate when the first
+  improvement appeared, counting the model's first choice as test one.}
   \label{fig:published-full}
 \end{figure}
 
@@ -1181,8 +1193,9 @@ Across 248 suboptimal nominations, testing the top 256 removed
 \paragraph{Adaptive policies.}
 In 7{,}300 campaigns (36{,}500 rounds) we compared the fixed ranking and random sampling with
 three policies that use earlier measurements. Local search followed the best sequence measured
-so far. Thompson sampling drew from an updated posterior, and batch Bayesian optimization (BO)
-scored candidates for the next round. Each policy had the offline data, predictions and its own
+so far. Thompson sampling~\citep{russo2018tutorial} drew from an updated posterior, and batch
+Bayesian optimization (BO)~\citep{shahriari2016review} scored candidates for the next round.
+Each policy had the offline data, predictions and its own
 measurements. We fixed settings and seeds in advance and allowed $1+Tb$ measurements for $T$
 rounds of $b$ new candidates, with $(T,b)\in\{(4,4),(4,8),(8,8),(4,16)\}$.
 
@@ -1487,11 +1500,8 @@ fixes salt concentration and temperature. We checked how the training fold and a
 overlap with the benchmark affected the rankings under these conditions.
 
 \paragraph{Common training and test data.}
-We used the same CALiSol-23 benchmark for AttentiveFP~\citep{xiong2020pushing},
-SMI-TED-IC~\citep{zohair2025chemical}, MolSets~\citep{zhang2024learning},
-MM-MoLFormer~\citep{soares2023capturing}, GeoMix~\citep{li2025geometric},
-F-GCN~\citep{sharma2023formulation}, XGBoost~\citep{chen2016xgboost} and
-PerForm~\citep{mondonico2026predicting}. The benchmark excludes a separate panel
+For all eight models in Section~\ref{sec:wetlab}, the CALiSol-23
+benchmark~\citep{deblasio2024calisol} excludes a separate panel
 of LiBF$_4$ in PC or PC:DEC, LiPF$_6$ in PC and LiTFSI in 1,2-dimethoxyethane
 (DME). None of these formulations appeared in the calibration batch.
 
@@ -1678,10 +1688,10 @@ DEE        & 4.37 & 10.79 & 2 &  7.98 & 3 \\
 \label{app:scaling}
 
 With a fixed budget, a laboratory can test a smaller fraction of a larger
-pool. To see whether this makes a first improvement harder to find, we
-compared witness ranks for the same four models on nested subsets
-of TF-Bind-8, TrpB and GB1, from 1{,}000 candidates up to the full selection
-pool for each dataset (Figure~\ref{fig:scaling}). At zero margin, 817 of
+pool. We examined how this affects the time to a first improvement by
+comparing witness ranks on nested subsets of TF-Bind-8, TrpB and GB1.
+For each model, we increased the pool from 1{,}000 candidates to the full
+selection pool (Figure~\ref{fig:scaling}). At zero margin, 817 of
 840 rankings contained a witness and 805 revealed one within 64 tests.
 All 180 rankings of the full pools revealed a witness within that budget.
 
@@ -1703,11 +1713,8 @@ All 180 rankings of the full pools revealed a witness within that budget.
 \label{app:configs}
 
 To assess how well model selection transferred to new configurations, we
-kept the evaluation pool separate throughout fitting and calibration.
-ExtraTrees~\citep{geurts2006extremely},
-CatBoost~\citep{prokhorenkova2018catboost}, XGBoost~\citep{chen2016xgboost} and
-the neural predictor TabM~\citep{gorishniy2025tabm} predicted accuracy
-from seven hyperparameters.
+kept the evaluation pool separate throughout fitting and calibration
+for all four predictors in Section~\ref{sec:config-search}.
 Each split used 512 training configurations, 256 for validation and 616 each
 for calibration and evaluation. We fitted a linear ensemble with nonnegative
 weights on the validation set and withheld it from calibration.
@@ -1721,10 +1728,10 @@ The rates in Section~\ref{sec:config-search} include all four models on all
 order was 31.6 percentage points (95\% interval $[25.2,\,38.0]$ from 20{,}000
 paired bootstrap resamples of the 35 tasks).
 
-\paragraph{The second witness.}
-We kept the original testing order and counted how many more configurations
-we had to test before one exceeded the first witness's accuracy.
-We counted any strict improvement ($\Delta=0$).
+\paragraph{Successive improvements.}
+We continued down the same ranking after the first improvement.
+At zero margin, the \emph{second witness} is the next configuration
+whose accuracy exceeds that of the first witness.
 Of 2{,}100 held-out rankings, 1{,}737 had a first witness. In 546 of these,
 it already attained the highest accuracy in the pool. In the remaining 1{,}191,
 the second witness appeared at a median rank of ten, with a median wait of
