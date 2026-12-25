@@ -80,18 +80,20 @@ ranking can change the outcome of a search while barely affecting average
 predictive accuracy. We introduce witness rank and a general protocol for
 model selection under a testing budget. Witness rank counts how many
 candidates must be tested in order, starting with the model's first choice,
-to improve on that choice by more than a specified margin. On a measured batch, the protocol rounds up the mean finite witness
-rank to set a common shortlist length and selects the model with the
-best measured outcomes on its shortlist. Across four protein
-and DNA datasets, median witness ranks ranged from three to five when an
-improvement was possible. On two protein datasets, the protocol selected
+to improve on that choice by more than a specified margin. On a measured
+batch, the protocol rounds up the mean finite witness rank to set a common
+shortlist length and selects the model whose shortlist yields the best
+outcomes. Across four protein and DNA
+datasets, median finite witness ranks ranged from three to five.
+On two protein datasets, the protocol selected
 a model with the best held-out result in 19 of 30 splits, compared with
-12 for selection by validation accuracy. A battery electrolyte screen
-illustrates how the same batch can serve to evaluate a new model. In neural
-network search, we examined cases where a new predictor was more accurate
-than all four existing models. At the same testing budget, switching to
-the new predictor yielded a better network in 19\% of those cases for an
-ensemble and 45\% for a pretrained model.
+12 for selection by validation accuracy. In a wet-lab study, we measured
+the conductivity of nine battery electrolytes to evaluate a new model.
+For neural network tuning, models ranked hyperparameter settings by
+predicted accuracy, with one training run per test. We examined cases
+where a new predictor had lower error than all four existing models.
+At equal budgets, an ensemble improved on the selected model's best
+network in 19\% of these cases and a pretrained predictor in 45\%.
 \end{abstract}
 
 \section{Introduction}
@@ -593,9 +595,9 @@ for 1,2-dimethoxybenzene (1,2-DMB).
 \label{sec:config-search}
 
 The electrolyte comparison applies to the formulations already tested.
-In neural network search, recorded training runs let us evaluate the
-consequences of switching models on new configurations, with one training
-run per test.
+For neural network tuning, each candidate is a set of hyperparameter
+values and each test requires one training run. Recorded runs let us
+compare the models' recommendations on previously unseen configurations.
 LCBench~\citep{zimmer2021autopytorch} provides 2{,}000 configurations for
 each of 35 classification tasks. We evaluated three tree ensembles
 (ExtraTrees~\citep{geurts2006extremely},
@@ -644,17 +646,17 @@ TabICLv2 gave higher mean accuracy than switching only when it won on the batch.
 \label{sec:conclusion}
 
 An early witness can expose a poor first choice even when the model's
-shortlist contains the best candidate in the pool. In the electrolyte
-study, a single test would have yielded the most conductive formulation
-with the incumbent and the least conductive one with the more accurate
-model. With three tests, both models would have identified the two most
+shortlist contains the best candidate in the pool. Among the nine battery
+electrolytes we prepared and tested, the incumbent's first choice had the
+highest conductivity and the more accurate model's first choice had the
+lowest. With three tests, both models would have identified the two most
 conductive formulations (Table~\ref{tab:screening}).
 
 This distinction explains why we use witness rank to set a common
 shortlist length and measured outcomes to choose a model. Even as the
 protein and DNA pools grew from 1{,}000 to more than 150{,}000 candidates,
 median finite witness ranks stayed between two and six
-(Appendix~\ref{app:scaling}). In network search, the incumbent's shortlist
+(Appendix~\ref{app:scaling}). In neural network tuning, the incumbent's shortlist
 often included the best configuration in the pool. In those cases even
 a perfect predictor could only match the incumbent's best result
 (Appendix~\ref{app:configs}).
