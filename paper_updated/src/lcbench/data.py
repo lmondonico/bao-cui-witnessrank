@@ -4,16 +4,17 @@ import json
 import shutil
 import urllib.request
 import zipfile
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[3]
+from experiments.paths import RESULTS, ROOT
+
+
 ARCHIVE = ROOT / "data/lcbench/raw/data_2k_lw.zip"
 DATA = ROOT / "data/lcbench/configurations.parquet"
 OUTPUT = ROOT / "paper_updated/data/lcbench"
-CACHE = ROOT / "results/lcbench"
+CACHE = RESULTS / "lcbench/original"
 URL = "https://ndownloader.figshare.com/files/21188598"
 SHA256 = "e1e286b8908e079b18951f06536cae11757517b2ff294d73d0f5427b2911ffa7"
 FEATURES = ["batch_size", "learning_rate", "momentum", "weight_decay",

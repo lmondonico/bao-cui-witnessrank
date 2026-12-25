@@ -5,9 +5,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
-RESULTS = ROOT / "results"
+RESULTS = ROOT / "experiments" / "results"
 
-AUDITS_PRIMARY = RESULTS / "primary_audit"
-AUDITS_INITIAL = RESULTS / "initial_runs"
-OPTIMIZERS_RAM = RESULTS / "ram"
-OPTIMIZERS_COM = RESULTS / "com"
+AUDITS_PRIMARY = RESULTS / "audits/primary_audit"
+AUDITS_INITIAL = RESULTS / "audits/initial_runs"
+OPTIMIZERS_RAM = RESULTS / "published_optimizers/ram"
+OPTIMIZERS_COM = RESULTS / "published_optimizers/com"
+WITNESS_RANK = RESULTS / "witness_rank"

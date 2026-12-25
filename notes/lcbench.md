@@ -6,6 +6,8 @@ The [paper](../paper_updated/main.pdf) uses 15 splits on each of 35 classificati
 
 For each of the four original predictors, we held its first choice fixed and compared its next 15 recommendations with 15 configurations sampled uniformly without replacement from the remaining 615. At a margin of 0.05 pool standard deviations, the ranking found an improvement in 1,021 of 2,100 cases (48.6%). The exact probability under random sampling averaged 17.0%. Both rates include cases where no improvement was possible.
 
+Appendix H counts any strict gain in accuracy. The [successive witness ranks](../paper_updated/data/lcbench/records.csv) use the same order throughout. The first witness beats the initial choice and the second beats the first witness. Subtracting the two ranks on the 1,191 rankings with both gives a median of six additional tests.
+
 ## Reading Figure 4b and Table 20
 
 Figure 4b includes only splits where the new predictor led all four original models in held-out R². The ensemble and TabICLv2 met this condition on 218 and 438 splits, respectively. The two shortlists contained a common best configuration in 119 of the ensemble’s 130 ties and 166 of TabICLv2’s 191 ties.
@@ -31,10 +33,10 @@ After fitting the four original predictors and their ensemble, install the optio
 
 ```sh
 python -m pip install tabicl==2.2.1
-mkdir -p data/tabicl/raw results
+mkdir -p data/tabicl/raw experiments/results/lcbench
 curl --fail --location https://huggingface.co/jingang/TabICL/resolve/4dcd344ece2c00be9e831fdd35bed57b5ad83e19/tabicl-regressor-v2-20260212.ckpt -o data/tabicl/raw/tabicl-regressor-v2-20260212.ckpt
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 HF_HUB_OFFLINE=1
-run=$(mktemp -d results/network.XXXXXXXX)
+run=$(mktemp -d experiments/results/lcbench/tabicl.XXXXXXXX)
 python -m paper_updated.src.lcbench.fit_tabicl "$run/raw" --workers 4
 python -m paper_updated.src.lcbench.score_tabicl "$run/raw" "$run/splits.csv" --verify
 ```

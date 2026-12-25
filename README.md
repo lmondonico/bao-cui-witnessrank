@@ -6,6 +6,8 @@ Witness rank counts how many candidates must be tested in a fixed order to impro
 
 The studies cover protein and DNA sequences, battery electrolytes and neural network configurations. See the [dataset descriptions](data/datasets.md), [electrolyte audit](notes/calisol.md) and [network search analysis](notes/lcbench.md).
 
+The [experiments](experiments/) directory contains the study code. Local runs store predictions, splits and checkpoints by study under `experiments/results/`. The [paper data](paper_updated/data/) contain the tables needed to check the findings and redraw the plots without rerunning the experiments.
+
 ## Check the saved results
 
 Run from the repository root with Python 3.12. These checks use the included tables without downloading data or fitting models.

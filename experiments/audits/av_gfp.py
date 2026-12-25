@@ -9,7 +9,6 @@ import re
 import sys
 import time
 from datetime import datetime, timezone
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -27,11 +26,11 @@ from experiments.audits.policies import (
     sequence_search,
     top_order,
 )
+from experiments.paths import AUDITS_INITIAL, DATA as DATA_ROOT
 
 
-ROOT = Path(__file__).resolve().parents[2]
-DATA = ROOT / "data/av_gfp"
-OUTPUT = ROOT / "results/initial_runs/av_gfp"
+DATA = DATA_ROOT / "av_gfp"
+OUTPUT = AUDITS_INITIAL / "av_gfp"
 RAW = DATA / "raw/GFP_AEQVI_Sarkisyan_2016.csv"
 REFERENCE = DATA / "raw/ProteinGym_reference_file_substitutions.csv"
 SEEDS = tuple(range(20271201, 20271211))

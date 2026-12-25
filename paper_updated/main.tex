@@ -642,8 +642,9 @@ Witness rank gives a laboratory a way to estimate how far to search for
 a first improvement when pool size offers little guidance. As the sequence
 pools grew from 1{,}000 to more than 150{,}000 candidates, median finite
 ranks stayed between two and six (Appendix~\ref{app:scaling}). In network
-rankings with two or more successive improvements, finding the second
-took a median of six more tests after the first
+search, we also recorded the \emph{second witness}, the next configuration
+to outperform the first witness. Counting any increase in accuracy, we found
+a second witness in 1{,}191 rankings, a median of six tests after the first
 (Appendix~\ref{app:configs}).
 
 A batch assembled from existing models can omit a new model's strongest
@@ -969,18 +970,19 @@ median witness ranks were 3 on TF-Bind-8, 2 on TrpB and 4 on GB1.
 
 \paragraph{Conservative surrogate.}
 For Conservative Objective Models~\citep{trabucco2021conservative}, we trained the surrogate
-for 50 epochs and used gradient ascent to optimize candidate representations. TrpB had a
-median witness rank of 3 and reached full recall (1.0) within eight tests. Recall@8
-was 0.6 on both TF-Bind-8 and GB1, despite median ranks of 7 and 2, respectively.
+for 50 epochs and used gradient ascent to optimize candidate representations.
+Median witness ranks were 7 on TF-Bind-8, 3 on TrpB and 2 on GB1.
+On GB1, the low median concealed two late witnesses. The smallest tested
+budget that revealed a witness on all five splits was 256 for the conservative
+model and 16 for the ranking model.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\linewidth]{figures/figA_published_methods.png}
-  \caption{\textbf{Both models missed the optimum on every split.}
-  \emph{(a)} Points show median selection regret over five splits on a logarithmic
-  scale. Bars span the observed range. \emph{(b)} Each point marks the smallest
-  budget we tested at which all five splits yielded a witness. On GB1, the ranking
-  model reached full recall at 16 tests and the conservative model at 256.}
+  \includegraphics[width=\linewidth]{figures/figA_published_methods.pdf}
+  \caption{\textbf{Eight tests revealed a witness in 24 of the 30 rankings.}
+  Both models missed the pool optimum on every split. Each bar shows how many
+  of the five splits yielded their first witness in each test interval,
+  counting the model's first choice as test one.}
   \label{fig:published-full}
 \end{figure}
 
@@ -1685,12 +1687,12 @@ All 180 rankings of the full pools revealed a witness within that budget.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\linewidth]{figures/figA_scaling_rank.png}
+  \includegraphics[width=\linewidth]{figures/figA_scaling_rank.pdf}
   \caption{\textbf{Median witness ranks stayed between two and six as the pools grew.}
-  Each line joins the lowest and highest model medians at one pool size.
-  We evaluated four models (pairwise ridge, ExtraTrees, ranking and conservative)
-  on 15 splits and computed each median over the splits with a witness.
-  The bottom row of each panel uses the full selection pool.}
+  At each pool size, shading spans the lowest and highest of four model medians
+  (pairwise ridge, ExtraTrees, ranking and conservative). We evaluated each model
+  on 15 splits and computed its median over the splits with a witness. Pool sizes
+  appear on a logarithmic scale with labels rounded to the nearest thousand.}
   \label{fig:scaling}
 \end{figure}
 
@@ -1718,6 +1720,16 @@ The rates in Section~\ref{sec:config-search} include all four models on all
 525 splits, including rankings without a witness. The advantage of predicted
 order was 31.6 percentage points (95\% interval $[25.2,\,38.0]$ from 20{,}000
 paired bootstrap resamples of the 35 tasks).
+
+\paragraph{The second witness.}
+We kept the original testing order and counted how many more configurations
+we had to test before one exceeded the first witness's accuracy.
+We counted any strict improvement ($\Delta=0$).
+Of 2{,}100 held-out rankings, 1{,}737 had a first witness. In 546 of these,
+it already attained the highest accuracy in the pool. In the remaining 1{,}191,
+the second witness appeared at a median rank of ten, with a median wait of
+six tests after the first. By test four, 1{,}141 rankings had yielded at least
+one improvement and 319 had yielded two or more.
 
 \paragraph{Eligibility for model comparison.}
 Pooling the four leading configurations from each model yielded a witness
@@ -1767,13 +1779,5 @@ Always use the new predictor & $-0.134$ & $+0.363$ \\
 \bottomrule
 \end{tabular*}
 \end{table}
-
-\paragraph{Successive improvements.}
-At zero margin, the second witness is the first later candidate in the
-ranking to outperform the first witness. Of 2{,}100 held-out rankings,
-1{,}737 contained a first improvement and 1{,}191 a second. Among rankings
-with a second witness, its median position was ten and the median wait
-after the first was six tests. By test four, 1{,}141 rankings had improved
-once or more and 319 at least twice.
 
 \end{document}

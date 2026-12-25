@@ -10,10 +10,10 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from experiments.paths import AUDITS_INITIAL, AUDITS_PRIMARY, DATA, RESULTS
 
-ROOT = Path(__file__).resolve().parents[2]
-OUTPUT = ROOT / "results/quality_ladder"
-DATA = ROOT / "data"
+
+OUTPUT = RESULTS / "quality_ladder"
 CALIBRATION = OUTPUT / "oracle_quality_calibration.csv"
 LADDER_ROWS = OUTPUT / "oracle_ladder.csv"
 
@@ -58,9 +58,7 @@ def load_partition(landscape: str, split: int) -> Partition:
     candidate_ids = table.candidate_id.to_numpy(np.int64)
     reference = table.f.to_numpy(np.float64)
     if landscape == "av_gfp":
-        split_frame = pd.read_parquet(
-            ROOT / "results/initial_runs/av_gfp/splits.parquet"
-        )
+        split_frame = pd.read_parquet(split_path(landscape, split))
         split_frame = split_frame[split_frame.seed.eq(split)]
         parts = {
             name: split_frame.loc[
@@ -69,13 +67,7 @@ def load_partition(landscape: str, split: int) -> Partition:
             for name in ("train", "validation", "selection")
         }
     else:
-        split_path = (
-            ROOT
-            / "results/primary_audit/raw/splits"
-            / landscape
-            / f"seed_{split}.npz"
-        )
-        with np.load(split_path, allow_pickle=False) as saved:
+        with np.load(split_path(landscape, split), allow_pickle=False) as saved:
             if "selection_indices" in saved.files:
                 parts = {
                     name: saved[f"{name}_indices"].astype(np.int64)
@@ -108,13 +100,8 @@ def load_partition(landscape: str, split: int) -> Partition:
 
 def split_path(landscape: str, split: int) -> Path:
     if landscape == "av_gfp":
-        return ROOT / "results/initial_runs/av_gfp/splits.parquet"
-    return (
-        ROOT
-        / "results/primary_audit/raw/splits"
-        / landscape
-        / f"seed_{split}.npz"
-    )
+        return AUDITS_INITIAL / "av_gfp/splits.parquet"
+    return AUDITS_PRIMARY / "raw/splits" / landscape / f"seed_{split}.npz"
 
 
 def top_tail_indices(partition: Partition) -> np.ndarray:

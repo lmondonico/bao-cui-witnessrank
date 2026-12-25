@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from experiments.paths import RESULTS as OUTPUT
+from experiments.paths import WITNESS_RANK as OUTPUT
 from experiments.paths import DATA, AUDITS_INITIAL, AUDITS_PRIMARY
 from experiments.paths import OPTIMIZERS_COM, OPTIMIZERS_RAM, ROOT
 

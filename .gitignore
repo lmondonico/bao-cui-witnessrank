@@ -19,10 +19,7 @@ __pycache__/
 /data/**/*.zip
 /data/**/*.xlsx
 !/data/gb1/elife-16965-supp1-v4.xlsx
-/results/
-/experiments/**
-!/experiments/**/
-!/experiments/**/*.py
+/experiments/results/
 *.npz
 *.pt
 *.pth
@@ -35,6 +32,7 @@ __pycache__/
 /dist/
 /htmlcov/
 /slides.zip
+/paper_updated/witness-rank-arxiv.zip
 *.aux
 *.bbl
 *.blg

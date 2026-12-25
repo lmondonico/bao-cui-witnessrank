@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
-from matplotlib.ticker import NullLocator
+from matplotlib.ticker import FixedLocator, NullLocator
 
 from paper_updated.src import origin_style as osty
 
@@ -20,6 +20,7 @@ DATA = ROOT / "data"
 FIG = ROOT / "figures"
 BUDGETS = [8, 16, 32, 64, 128, 256]
 GREY = "#808080"
+BLUE, PALE_BLUE, ORANGE = "#1F5987", "#DFEAF2", "#F4B875"
 
 LANDSCAPES = ["tf_bind_8", "trpb", "gb1", "av_gfp"]
 LABEL = {"av_gfp": "avGFP", "gb1": "GB1", "tf_bind_8": "TF-Bind-8", "trpb": "TrpB"}
@@ -208,48 +209,62 @@ def probe_policies():
 
 
 def published_methods():
-    regret = pd.read_csv(DATA / "figA_published_methods_regret.csv")
     recall = pd.read_csv(DATA / "figA_published_methods_recall.csv")
-    full = recall[recall.recall.eq(1)].groupby(["pipeline", "landscape"]).budget.min()
-    rows = ["gb1", "trpb", "tf_bind_8"]
-    methods = [
-        ("ranking", "Ranking model", "#205B86", "o", 0.15),
-        ("conservative", "Conservative model", "#BD570F", "s", -0.15),
-    ]
-    fig, (left, right) = plt.subplots(1, 2, figsize=(10.4, 4.0), sharey=True)
-    for pipeline, label, color, marker, offset in methods:
-        y = np.arange(len(rows)) + offset
-        method = regret[regret.pipeline.eq(pipeline)]
-        stats = method.groupby("landscape").g_verifier.agg(["min", "median", "max"]).loc[rows]
-        center = stats["median"]
-        left.errorbar(center, y, xerr=[center - stats["min"], stats["max"] - center],
-                      fmt=marker, color=color, ms=9, capsize=4, lw=1.8, label=label)
-        right.plot(full.loc[pipeline].loc[rows], y, ls="none", marker=marker, color=color, ms=9)
-    left.set_xscale("log")
-    left.set(xlim=(0.0015, 2.6), ylim=(-0.55, 2.55), xlabel="Selection regret")
-    categorical_y(left, [LABEL[n] for n in rows])
-    budget_axis(right, "First tested budget with full recall")
-    fig.legend(*left.get_legend_handles_labels(), loc="lower center", ncols=2, fontsize=14)
-    fig.subplots_adjust(bottom=0.34, wspace=0.12)
-    osty.panel_labels([left, right])
-    save(fig, "figA_published_methods")
+    regret = pd.read_csv(DATA / "figA_published_methods_regret.csv")
+    methods = {"ranking": "Ranking", "conservative": "Conservative"}
+    datasets = ["tf_bind_8", "trpb", "gb1"]
+    rows = [(ds, method) for ds in datasets for method in methods]
+    splits = regret.groupby(["landscape", "pipeline"]).seed.nunique().loc[rows]
+    counts = recall.pivot(index=["landscape", "pipeline"], columns="budget", values="recall")
+    counts = counts.loc[rows, [8, 32, 256]].mul(splits, axis=0)
+    if not (splits.eq(5).all() and counts[256].eq(5).all() and
+            counts.eq(counts.round()).all().all() and (np.diff(counts, axis=1) >= 0).all()):
+        raise ValueError("Expected cumulative counts over five splits per model and dataset.")
+
+    fig, ax = plt.subplots(figsize=(9.9, 4.15))
+    y = np.array([5.8, 4.8, 3.4, 2.4, 1, 0])
+    previous = np.zeros(len(rows))
+    for budget, color, label in [(8, BLUE, "By test 8"), (32, PALE_BLUE, "Tests 9–32"),
+                                 (256, ORANGE, "Tests 33–256")]:
+        current = counts[budget].to_numpy()
+        ax.barh(y, current - previous, left=previous, color=color, height=.72, label=label)
+        previous = current
+    ax.set(yticks=y, yticklabels=list(methods.values()) * len(datasets), xticks=range(6),
+           xlim=(0, 5), ylim=(-.66, 6.46), xlabel="Number of splits")
+    ax.yaxis.set_minor_locator(NullLocator())
+    ax.xaxis.set_minor_locator(NullLocator())
+    for ds, pos in zip(datasets, y[::2], strict=True):
+        ax.text(-.241, pos - .5, LABEL[ds], transform=ax.get_yaxis_transform(),
+                va="center", ha="right", fontsize=14, fontweight="bold")
+    ax.legend(loc="lower center", ncols=3, bbox_to_anchor=(.5, 1.012), fontsize=14,
+              handlelength=1.55, handletextpad=.52, columnspacing=1.6, borderaxespad=.25)
+    osty.save(fig, FIG / "figA_published_methods", None, formats=("pdf", "png"))
 
 
 def scaling():
     rows = pd.read_csv(DATA / "figA_scaling_rank_measured.csv")
-    fig, axes = plt.subplots(1, 3, figsize=(11.0, 4.1))
-    for ax, name in zip(axes, ["tf_bind_8", "trpb", "gb1"], strict=True):
-        ranks = rows[rows.dataset.eq(name)].groupby("selection_size").median_R
-        low, high = ranks.min(), ranks.max()
-        y = np.arange(len(low))
-        ax.hlines(y, low, high, color="#205B86", lw=3)
-        ax.plot([low, high], [y, y], ls="none", marker="o", ms=8, color="#205B86")
-        categorical_y(ax, [f"{n:,}" for n in low.index])
-        ax.set(xlim=(1.65, 6.35), xticks=range(2, 7), ylim=(len(y) - 0.5, -0.5), title=LABEL[name])
-    axes[0].set_ylabel("Pool size")
-    axes[1].set_xlabel("Median witness rank")
-    fig.subplots_adjust(wspace=0.59)
-    save(fig, "figA_scaling_rank")
+    ranks = rows.pivot(index=["dataset", "selection_size"], columns="model", values="median_R")
+    if ranks.shape[1] != 4 or ranks.isna().any().any():
+        raise ValueError("Expected a median for each of four models at every pool size.")
+
+    fig, axes = plt.subplots(1, 3, figsize=(11.3, 4.25), sharey=True)
+    for ax, ds in zip(axes, ["tf_bind_8", "trpb", "gb1"], strict=True):
+        group = ranks.loc[ds]
+        low, high = group.min(axis=1), group.max(axis=1)
+        x = group.index.to_numpy() / 1000
+        ax.set_xscale("log", base=4)
+        ax.fill_between(x, low, high, color=PALE_BLUE, lw=0)
+        ax.plot(x, high, color=BLUE, marker="o", mec="k", mew=.7, label="Highest model median")
+        ax.plot(x, low, color=BLUE, marker="s", mec=BLUE, mfc="white", mew=1.6, ls="--",
+                label="Lowest model median")
+        ax.set(ylim=(1.44, 6.56), yticks=range(2, 7), title=LABEL[ds], xlim=(.75, 220))
+        ax.set_xticks(x, [f"{n:.0f}" for n in x])
+        ax.xaxis.set_minor_locator(FixedLocator([2, 8, 32, 128]))
+    axes[0].set_ylabel("Median witness rank")
+    axes[1].set_xlabel("Pool size (thousands of candidates)")
+    fig.subplots_adjust(wspace=.11, top=.76, bottom=.21)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncols=2, fontsize=14)
+    osty.save(fig, FIG / "figA_scaling_rank", None, formats=("pdf", "png"))
 
 
 if __name__ == "__main__":

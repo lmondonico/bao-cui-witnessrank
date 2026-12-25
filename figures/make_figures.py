@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
 
-from experiments.paths import RESULTS
+from experiments.paths import WITNESS_RANK
 
 
 FIGURES = Path(__file__).resolve().parent
@@ -129,8 +129,8 @@ def _primary_margin(frame: pd.DataFrame) -> pd.DataFrame:
 
 
 def figure_2_data() -> dict[str, pd.DataFrame]:
-    margin = _primary_margin(pd.read_csv(RESULTS / "margin_nomination/margin_metrics.csv"))
-    random = _primary_margin(pd.read_csv(RESULTS / "random_order_null/metrics.csv"))
+    margin = _primary_margin(pd.read_csv(WITNESS_RANK / "margin_nomination/margin_metrics.csv"))
+    random = _primary_margin(pd.read_csv(WITNESS_RANK / "random_order_null/metrics.csv"))
     finite = margin[margin.R_delta.gt(0)]
     ranks = finite[["landscape", "R_delta"]].sort_values(["landscape", "R_delta"], kind="stable")
     recall = pd.DataFrame([
