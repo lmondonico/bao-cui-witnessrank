@@ -31,7 +31,7 @@ def rank(scores):
 
 
 def check_audits():
-    audits = pd.read_csv(Path(__file__).parents[1] / "tables/audit_counts.csv")
+    audits = pd.read_csv(data / "audit_counts.csv")
     header, rows = table("universality")
     assert "16 tests & 64 tests" in header and len(rows) == 4
     for name, *values in rows:
@@ -51,9 +51,22 @@ def check_lab():
     folds = pd.read_csv(data / "predictions.csv")
     metrics = json.loads((data / "metrics.json").read_text())
     keys = {name: key for key, (name, _) in MODELS.items()}
+    # Rebuild the laboratory summary from the individual fold predictions.
+    expected = pd.MultiIndex.from_product([keys.values(), range(1, 6), lab.index])
+    observed = folds.set_index(["model", "fold", "formulation"]).index
+    assert observed.is_unique and observed.sort_values().equals(expected.sort_values())
+    for model, rows in folds.groupby("model"):
+        by_name = rows.groupby("formulation").predicted_ms_cm
+        for stat, values in (("mean", by_name.mean()), ("sd", by_name.std())):
+            np.testing.assert_allclose(lab[f"{model}_{stat}_ms_cm"], values.loc[lab.index],
+                                       rtol=0, atol=0.000050001)
     orders = {m: lab.sort_values(f"{k}_mean_ms_cm", ascending=False).measured_ms_cm
               for m, k in keys.items()}
     lists = {m: sorted(scores.iloc[:3], reverse=True) for m, scores in orders.items()}
+    for model, ordered in orders.items():
+        without_pc = ordered.drop("PC")
+        assert rank(ordered) == rank(without_pc)
+        assert sorted(without_pc.iloc[:3], reverse=True) == lists[model]
     header, rows = table("screening")
     assert "Best & Second & Third" in header and len(rows) == 8
     for model, r2, solvent, measured, witness, *scores, place in rows:

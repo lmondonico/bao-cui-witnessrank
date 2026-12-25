@@ -1,11 +1,13 @@
-"""Held-out outcomes when the new ensemble led on predictive accuracy."""
+"""Held-out outcomes when the new predictor led on predictive accuracy."""
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 from matplotlib.ticker import NullLocator
 
 from paper_updated.src import origin_style
+from paper_updated.src.lcbench.report import predictor_tables
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,43 +16,52 @@ FIG = ROOT / "figures"
 
 
 def comparison_counts():
-    """Restrict to calibrated splits where the new ensemble led on held-out R²."""
+    """Restrict to calibrated splits where the new predictor led on held-out R²."""
     seq = pd.read_csv(DATA / "selection_controls.csv", float_precision="round_trip")
     seq = seq[seq.ensemble_held_out_r2 > seq.best_single_held_out_r2]
     groups = {label: seq[seq.landscape.eq(key)] for key, label in
               [("trpb", "TrpB"), ("gb1", "GB1"), ("tf_bind_8", "TF-Bind-8")]}
-    index = ["task", "seed"]
-    audits = pd.read_csv(DATA / "lcbench/audits.csv", float_precision="round_trip")
-    r2 = audits.pivot(index=index, columns="model", values="held_out_r2")
-    higher = r2.Ensemble > r2.drop(columns="Ensemble").max(axis=1)
-    splits = pd.read_csv(DATA / "lcbench/splits.csv", float_precision="round_trip").set_index(index)
-    groups["Neural networks"] = splits.loc[splits.decision & higher]
-    counts = {}
-    for label, df in groups.items():
-        diff = df.ensemble - df.protocol
-        counts[label] = [(diff > 0).sum(), (diff == 0).sum(), (diff < 0).sum()]
-    return pd.DataFrame.from_dict(counts, orient="index", columns=["Better", "Equal", "Worse"])
+    differences = {label: df.ensemble - df.protocol for label, df in groups.items()}
+    counts = {label: [(diff > 0).sum(), (diff == 0).sum(), (diff < 0).sum()]
+              for label, diff in differences.items()}
+    sequence = pd.DataFrame.from_dict(counts, orient="index", columns=["Better", "Equal", "Worse"])
+    splits, audits, new = [pd.read_csv(DATA / "lcbench" / name, float_precision="round_trip")
+                           for name in ("splits.csv", "audits.csv", "tabicl.csv")]
+    _, outcomes, _ = predictor_tables(splits, audits, new)
+    network = outcomes.rename(index={"Ensemble": "Network ensemble"})
+    return pd.concat([sequence, network[sequence.columns]])
 
 
 def replacements():
     counts = comparison_counts()
-    networks = counts.loc["Neural networks"]
-    sequences = counts.drop(index="Neural networks").sum()
-    fig, axes = plt.subplots(1, 2, figsize=(11.6, 3.65))
-    fig.subplots_adjust(wspace=.29)
-    for ax, name, values, step in [
-        (axes[0], "Protein and DNA sequences", sequences, 5),
-        (axes[1], "Network configurations", networks, 25),
-    ]:
-        bars = ax.bar(range(3), values, width=.65, color=["#237863", "#ACB6C0", "#B7562C"])
-        ax.bar_label(bars, padding=3, fontsize=16, weight="bold")
-        ax.set_title(f"{name} ({values.sum()} splits)", fontsize=16, pad=10)
-        ax.set_xticks(range(3), ["Higher", "Equal", "Lower"], fontsize=15)
-        ax.set_yticks(range(0, 6 * step + 1, step))
-        ax.set_ylim(0, 6 * step + step / 3)
+    panels = [
+        ("Protein and DNA", ["TF-Bind-8", "TrpB", "GB1"]),
+        ("Network search", ["Network ensemble", "TabICLv2"]),
+    ]
+    fig, axes = plt.subplots(1, 2, sharey=True, figsize=(11.6, 4.4),
+                             gridspec_kw={"width_ratios": [3, 2], "wspace": 0.10})
+    fig.subplots_adjust(bottom=0.30)
+    for ax, (title, rows) in zip(axes, panels, strict=True):
+        panel = counts.loc[rows]
+        totals = panel.sum(axis=1)
+        x = np.arange(len(rows))
+        bottom = np.zeros(len(rows))
+        for outcome, color in [("Better", "#207462"), ("Equal", "#D4DAE0"), ("Worse", "#AD512C")]:
+            heights = (100 * panel[outcome] / totals).to_numpy()
+            bars = ax.bar(x, heights, width=.70, bottom=bottom, color=color, label=outcome)
+            ax.bar_label(bars, labels=panel[outcome].tolist(), label_type="center",
+                         fontsize=14, color="black" if outcome == "Equal" else "white", weight="bold")
+            bottom += heights
+        ax.set_title(title, pad=9)
+        labels = [("Ensemble" if name == "Network ensemble" else name) + f"\n({total} splits)"
+                  for name, total in totals.items()]
+        ax.set_xticks(x, labels)
         ax.xaxis.set_minor_locator(NullLocator())
-        ax.set_ylabel("Number of splits", fontsize=15)
-    fig.supxlabel("Best score on the new model's shortlist relative to the incumbent's", y=-.13, fontsize=16)
+        ax.set_xlim(-.55, len(rows) - .45)
+        ax.set_ylim(0, 100)
+    axes[0].set_ylabel("Share of splits (%)")
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncols=3, fontsize=14)
+    origin_style.panel_labels(axes)
     origin_style.save(fig, FIG / "fig_replacement", None, formats=("png",))
 
 

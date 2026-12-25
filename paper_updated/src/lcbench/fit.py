@@ -74,15 +74,21 @@ def predict(x, train, val, y_train, y_val, seed):
     return np.column_stack([preds, ensemble.predict(preds)])
 
 
+def feature_matrix(rows):
+    """Use the same seven inputs and log transforms for every network predictor."""
+    x = rows[FEATURES].to_numpy(dtype=float, copy=True)
+    for name in ("batch_size", "max_units", "learning_rate", "weight_decay"):
+        j = FEATURES.index(name)
+        x[:, j] = np.log(x[:, j])
+    return x
+
+
 def fit_task(task):
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     rows = pd.read_parquet(DATA, filters=[("task", "=", task)]).sort_values("config")
     task_id = int(rows.openml_task.iloc[0])
-    x = rows[FEATURES].to_numpy(dtype=float, copy=True)
-    for name in ("batch_size", "max_units", "learning_rate", "weight_decay"):
-        j = FEATURES.index(name)
-        x[:, j] = np.log(x[:, j])
+    x = feature_matrix(rows)
     y = rows.accuracy.to_numpy(dtype=float)
     output = []
     for seed in SEEDS:
@@ -93,7 +99,8 @@ def fit_task(task):
         output.append(predictions)
         print(task, seed, flush=True)
     path = CACHE / f"{task_id}.npz"
-    np.savez_compressed(path, predictions=np.stack(output), config=rows.config.to_numpy(), seeds=SEEDS)
+    with path.open("xb") as f:
+        np.savez_compressed(f, predictions=np.stack(output), config=rows.config.to_numpy(), seeds=SEEDS)
     return task
 
 
@@ -102,6 +109,8 @@ def main():
     parser.add_argument("--workers", type=int, default=1)
     args = parser.parse_args()
     CACHE.mkdir(exist_ok=True, parents=True)
+    if any(CACHE.glob("*.npz")):
+        parser.error(f"Predictions already exist in {CACHE}. Use a fresh checkout for a new fit.")
     tasks = pd.read_parquet(DATA, columns=["task", "openml_task"]).drop_duplicates()
     if not tasks.openml_task.is_unique or not tasks.task.is_unique:
         raise ValueError("Task names and task IDs must correspond one to one.")

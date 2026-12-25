@@ -28,23 +28,21 @@ def selected_outcome(scores, held_out, budget):
     return np.mean([held_out[m][:budget].max() for m in scores if scores[m] == best])
 
 
-def compare(name, seed, y, ids, split, predictions, budgets):
+def compare(name, seed, y, ids, split, predictions):
     pool, val = split["selection"], split["validation"]
     first, second = pool_halves(name, seed, pool)
     batch = calibration_batch(predictions, MODELS, first, ids)
     measured = {m: y[ranked_order(predictions[m], batch, ids)] for m in MODELS}
     ranks = {m: witness_rank(values) for m, values in measured.items()}
     budget = calibrated_budget(ranks, MODELS)
-    if budget not in budgets or max(budgets) > len(batch):
-        raise ValueError(f"Invalid comparison budgets for {name}, {seed}")
+    if not 1 <= budget <= len(batch):
+        raise ValueError(f"Invalid comparison budget for {name}, {seed}")
     held_out = {m: y[ranked_order(predictions[m], second, ids)] for m in MODELS}
 
     # Both the calibration comparison and evaluation use the assigned length.
     row = dict(landscape=name, seed=seed, batch_size=len(batch), budget=budget)
-    scores = {b: {m: score(measured[m], b) for m in MODELS} for b in budgets}
-    for b, comparisons in scores.items():
-        row[f"fixed_{b}"] = selected_outcome(comparisons, held_out, b)
-    row["protocol"] = row[f"fixed_{budget}"]
+    scores = {m: score(measured[m], budget) for m in MODELS}
+    row["protocol"] = selected_outcome(scores, held_out, budget)
     batch_r2 = {m: r_squared(y[batch], predictions[m][batch]) for m in MODELS}
     row["by_batch_r2"] = selected_outcome(batch_r2, held_out, budget)
 
@@ -54,33 +52,20 @@ def compare(name, seed, y, ids, split, predictions, budgets):
         row[f"ensemble_{group}_r2"] = r_squared(y[indices], combined[indices])
         row[f"best_single_{group}_r2"] = max(r_squared(y[indices], predictions[m][indices]) for m in MODELS)
     new_score = score(y[ranked_order(combined, batch, ids)], budget)
-    row["switch"] = new_score > max(scores[budget].values())
+    row["switch"] = new_score > max(scores.values())
     row["ensemble"] = y[ranked_order(combined, second, ids)[:budget]].max()
     row["screen"] = row["ensemble"] if row["switch"] else row["protocol"]
     return row
 
 
-def matched_outcomes(frame):
-    """Exact expectations over all assignments, separately within each dataset."""
-    n = len(frame)
-    low, remainder = divmod(int(frame.budget.sum()), n)
-    even = frame[f"fixed_{low}"]
-    if remainder:
-        even = ((n - remainder) * even + remainder * frame[f"fixed_{low + 1}"]) / n
-    counts = frame.budget.value_counts()
-    shuffled = sum(count * frame[f"fixed_{b}"] for b, count in counts.items()) / n
-    return frame.assign(even=even, shuffled=shuffled)
-
-
 def run(name, original):
     ref = original[original.landscape == name]
-    budgets = range(int(original.budget.min()), int(original.budget.max()) + 1)
     _, tokens, y, ids = load_dataset(name)
     rows = []
     for seed in SEEDS:
         split = split_indices(name, ids, seed)
         predictions, _ = study_predictions(name, seed, tokens, y, split)
-        row = compare(name, seed, y, ids, split, predictions, budgets)
+        row = compare(name, seed, y, ids, split, predictions)
         saved = ref[ref.seed == seed]
         if set(saved.model) != set(MODELS) or len(saved) != len(MODELS):
             raise ValueError(f"Missing or duplicate models for {name}, {seed}")
@@ -89,7 +74,7 @@ def run(name, original):
         np.testing.assert_allclose(row["protocol"], saved[saved.chosen].deployed_best.mean(),
                                    rtol=0, atol=1e-12)
         rows.append(row)
-    return matched_outcomes(pd.DataFrame(rows))
+    return pd.DataFrame(rows)
 
 
 def main():

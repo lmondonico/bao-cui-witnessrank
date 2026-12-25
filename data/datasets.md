@@ -13,7 +13,7 @@ Run from the repository root:
 ```
 
 The script downloads the sources at pinned revisions and builds the candidate tables. Raw downloads
-and processed tables are excluded from Git; the GB1 source workbook is tracked. The sections below
+and processed tables are excluded from Git. The GB1 source workbook is tracked. The sections below
 record sources, candidate definitions, and duplicate handling.
 
 ## TF-Bind-8 provenance and preprocessing
@@ -22,7 +22,6 @@ Artifact paths in this section are relative to `data/tf_bind_8/`.
 
 - Scientific source: Barrera et al. (2016), *Science*, DOI `10.1126/science.aad2257`.
 - Benchmark source: Trabucco et al. (2022), Design-Bench, PMLR 162; task `TFBind8-Exact-v0`, transcription factor `SIX6_REF_R1`.
-- Code used to define the source shard and exact-oracle behavior: `.external/design-bench` (MIT license).
 - Duplicate audit: `dataset_audit.json`.
 - Processed finite table: `candidates.parquet`, using lexicographic `ACGT` integer IDs.
 
@@ -39,7 +38,7 @@ Artifact paths in this section are relative to `data/trpb/`.
 - Measured source table: `raw/four-site_simplified_AA_data.csv`.
 - Processed finite table: `candidates.parquet`, using lexicographic `ACDEFGHIKLMNPQRSTVWY` integer IDs.
 
-Only the 159,129 directly quantified, non-stop four-amino-acid variants are used. Stop-containing rows are excluded. The 871 unmeasured variants remain absent; the separately deposited KNN-imputed 160,000-candidate table is not used.
+Only the 159,129 directly quantified, non-stop four-amino-acid variants are used. Stop-containing rows are excluded. The 871 unmeasured variants remain absent. The separately deposited KNN-imputed 160,000-candidate table is not used.
 
 ## GB1 provenance and preprocessing
 
@@ -67,7 +66,7 @@ landscape.
   `ProteinGym_reference_file_substitutions.csv`.
 
 The trusted value is ProteinGym `DMS_score`. The reference metadata identifies its raw phenotype
-as `mean_medianBrightness_per_aaseq` with directionality `+1`; higher is therefore better.
+as `mean_medianBrightness_per_aaseq` with directionality `+1`. Higher is therefore better.
 
 ### Candidate and quality audit
 
@@ -77,24 +76,10 @@ The preprocessing requires unique mutation strings, unique reconstructed sequenc
 no missing values, and no conflicting sequence labels. Exact results are saved in
 `dataset_audit.json`.
 
-This is a finite measured candidate collection rather than an exhaustive enumeration of protein
-sequence space. All optimization and certification claims are relative to the persisted measured
-selection pools.
+Reported optima refer to the measured candidates in each selection pool.
 
-## TF-Bind-10 provenance and preprocessing
+## TF-Bind-10 exclusion
 
-Artifact paths in this section are relative to `data/tf_bind_10/`.
-
-- Scientific source reported by Design-Bench: Barrera et al. (2016), *Science*, DOI `10.1126/science.aad2257`.
-- Benchmark source: Trabucco et al. (2022), Design-Bench, PMLR 162; task `TFBind10-Exact-v0`, transcription factor `pho4`.
-- Code used to define the source shards and exact-oracle behavior: `.external/design-bench` (MIT license).
-- Per-shard row counts and duplicate audit: `dataset_audit.json`.
-- Processed finite table: `candidates.parquet`, using lexicographic `ACGT` integer IDs.
-
-### Material source limitation
-
-The 84 official shards contain 8,321,066 rows covering all 1,048,576 length-ten sequences 5 to 8 times. Every sequence has at least two disagreeing labels; the maximum within-sequence range is 3.9872336. This was independently inspected before the audit.
-
-Design-Bench's `TFBind10Oracle.__init__` iterates all internal samples and performs `sequence_to_score[tuple(x)] = y`, so later occurrences overwrite earlier ones. The audit reproduces this exact last-occurrence behavior using numeric shard order 0 through 83 and row order. Consequently, the resulting finite landscape is source-order dependent. No aggregation was invented, and this limitation is reported prominently in the results.
-
-Design-Bench code is MIT-licensed; this does not establish a license for the data.
+The Design-Bench TF-Bind-10 dataset contains 8,321,066 rows across 84 shards. Each of the
+1,048,576 sequences has conflicting measurements. Keeping the last occurrence would make
+the result depend on the order of the source records. Appendix B explains the exclusion.

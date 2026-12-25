@@ -1,9 +1,11 @@
 """Estimate paired effects across tasks. The split repeats are not independent tasks."""
+import argparse
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
 from .data import OUTPUT
-from paper_updated.src.model_selection import TOP_K
 
 
 def task_interval(delta):
@@ -13,72 +15,64 @@ def task_interval(delta):
     return values.mean(), *np.quantile(means, [0.025, 0.975])
 
 
-def analyze(splits):
-    costs = splits.groupby("task").agg(replays=("seed","size"), decisions=("decision","sum"),
-                                        calibration_count=("batch_size","sum"), tests=("budget","sum"))
-    valid = splits[splits.decision].copy()
-    valid["difference"] = valid.protocol - valid.even
-    valid["changed"] = valid.switch.astype(bool)
-    valid["better"] = valid.ensemble > valid.protocol
-    valid["improved"] = valid.better & valid.changed
-    columns = ["budget","protocol","even","difference","shuffled","fixed_3","fixed_4","by_batch_r2",
-               "by_full_r2","by_16_r2","random","oracle","ensemble","screen","recall","recall_even"]
-    summary = costs.join(valid.groupby("task")[columns].mean())
-    summary = summary.join(valid.groupby("task")[["changed","better","improved"]].sum())
-    summary["inclusive_difference"] = splits.assign(
-        difference=(splits.protocol - splits.even).where(splits.decision, 0)
-    ).groupby("task").difference.mean()
-    return summary
+def predictor_tables(splits, audits, tabicl):
+    """Use all splits for R², conditional leads for Figure 4 and all decisions for Table 20."""
+    index = ["task", "seed"]
+    old = splits.set_index(index).sort_index()
+    new = tabicl.set_index(index).sort_index()
+    r2 = audits.pivot(index=index, columns="model", values="held_out_r2").sort_index()
+    if not old.index.is_unique or not old.index.equals(new.index) or not old.index.equals(r2.index):
+        raise ValueError("Predictor results cover different splits.")
+    if (not old.budget.notna().equals(old.decision) or not old.budget.equals(new.budget)
+            or not old.protocol.equals(new.incumbent)):
+        raise ValueError("The two comparisons need the same incumbent and shortlist length.")
+    best = r2.drop(columns="Ensemble").max(axis=1)
+    r2["TabICLv2"] = new.held_out_r2
+    if r2.isna().any().any() or not np.allclose(best, new.best_individual_r2, rtol=0, atol=1e-10):
+        raise ValueError("Incomplete or inconsistent held-out scores.")
 
-
-def initial_batches(splits, curves):
-    """Post hoc check restricted to splits where the initial batch sufficed."""
-    initial = splits[splits.decision & splits.width.eq(TOP_K)]
-    rows = []
-    for task, g in initial.groupby("task"):
-        fixed = curves[curves.task == task].groupby("b")
-        low, extra = divmod(int(g.budget.sum()), len(g))
-        even = 0
-        for length, count in ((low, len(g)-extra), (low+1, extra)):
-            if count:
-                values = fixed.get_group(length).set_index("seed").loc[g.seed, "outcome"]
-                even += count * values.mean() / len(g)
-        rows.append(dict(task=task, decisions=len(g), tests=int(g.budget.sum()),
-                         protocol=g.protocol.mean(), even=even, difference=g.protocol.mean()-even))
-    return pd.DataFrame(rows)
+    outcomes, decisions = {}, {}
+    for name, result, switch in [("Ensemble", old.ensemble, old.switch),
+                                 ("TabICLv2", new.best, new.switch)]:
+        gain = (result - old.protocol)[old.decision]
+        if gain.isna().any() or switch[old.decision].isna().any():
+            raise ValueError(f"Missing decision for {name}.")
+        leads = gain[(r2[name] > best).loc[gain.index]]
+        outcomes[name] = dict(Leads=len(leads), Better=leads.gt(0).sum(),
+                              Equal=leads.eq(0).sum(), Worse=leads.lt(0).sum())
+        change = switch.loc[gain.index].eq(True)
+        changed = gain[change]
+        decisions[name] = {
+            "Available improvements": gain.gt(0).sum(),
+            "Recommended switches": len(changed),
+            "Better": changed.gt(0).sum(),
+            "Equal": changed.eq(0).sum(),
+            "Worse": changed.lt(0).sum(),
+            "Switch on batch (pp)": gain.where(change, 0).groupby(level="task").mean().mean(),
+            "Always switch (pp)": gain.groupby(level="task").mean().mean(),
+        }
+    return r2, pd.DataFrame(outcomes).T, pd.DataFrame(decisions)
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--export", type=Path, help="New directory for derived tables")
+    args = parser.parse_args()
     splits = pd.read_csv(OUTPUT / "splits.csv", float_precision="round_trip")
     audits = pd.read_csv(OUTPUT / "audits.csv", float_precision="round_trip")
-    tasks = analyze(splits)
-    tasks.to_csv(OUTPUT / "tasks.csv")
-    initial = initial_batches(splits, pd.read_csv(OUTPUT / "curves.csv", float_precision="round_trip"))
-    initial.to_csv(OUTPUT / "initial_batches.csv", index=False)
-    print("Planned paired effects in accuracy percentage points, 95% task bootstrap")
-    for name in ("difference", "inclusive_difference"):
-        print(name, [round(float(v), 8) for v in task_interval(tasks[name])])
-    print("Exploratory initial batch only",len(initial),initial.decisions.sum(),
-          [round(float(v), 8) for v in task_interval(initial.difference)])
-    print("Task outcomes: higher, equal, lower")
-    diff = tasks.difference.round(12)
-    print(diff.gt(0).sum(), diff.eq(0).sum(), diff.lt(0).sum())
-    print("Task means")
-    print(tasks.mean().round(7))
-    print("Decisions and total counts")
-    print(tasks[["replays","decisions","calibration_count","tests","changed","better","improved"]].sum())
-    print("Calibration contributions per model",splits.width.value_counts().sort_index().to_dict())
-    print("Split budgets",splits.budget.value_counts(dropna=False).sort_index().to_dict())
-    base = audits[audits.model != "Ensemble"]
-    print("Nomination audits, finite, median rank and recall@16 at margin 0.05 SD",
-          len(base), base.rank_margin.count(), base.rank_margin.median(), base.rank_margin.le(16).mean())
-    print(audits.groupby("model")[["val_r2","held_out_r2"]].agg(["mean","median"]).round(5))
-    accuracy = audits.pivot(index=["task","seed"],columns="model",values="held_out_r2")
-    higher = accuracy.Ensemble > accuracy.drop(columns="Ensemble").max(axis=1)
-    valid = splits.set_index(["task","seed"]).loc[lambda s: s.decision]
-    valid = valid.loc[higher.reindex(valid.index)]
-    print("Ensemble most accurate, eligible and better:",higher.sum(),len(valid),
-          valid.ensemble.gt(valid.protocol).sum())
+    new = pd.read_csv(OUTPUT / "tabicl.csv", float_precision="round_trip")
+    r2, outcomes, decisions = predictor_tables(splits, audits, new)
+    print(f"Held-out R² over {len(r2)} splits on {splits.task.nunique()} tasks")
+    print(r2.agg(["mean", "median"]).T.round(6))
+    print("Figure 4. Shortlist outcomes when the predictor led the original four in R²")
+    print(outcomes)
+    print(f"Table 20. Decisions on {splits.decision.sum()} eligible splits (pp = percentage points)")
+    print(decisions.to_string(float_format=lambda x: f'{x:.0f}' if x.is_integer() else f'{x:+.3f}'))
+    if args.export:
+        args.export.mkdir(parents=True, exist_ok=False)
+        r2.groupby(level="task").mean().to_csv(args.export / "r2-by-task.csv")
+        outcomes.to_csv(args.export / "outcomes.csv")
+        decisions.to_csv(args.export / "decisions.csv")
 
 
 if __name__ == "__main__":

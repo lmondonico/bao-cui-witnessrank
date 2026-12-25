@@ -75,23 +75,23 @@ Witness Rank for Budgeted Model Selection}
 \raggedbottom
 
 \begin{abstract}
-When experiments are costly, only a few of the thousands of candidates
-a model can rank will be tested. Errors near the top of the ranking can
-then determine the outcome of a search while barely affecting average
-predictive accuracy. We introduce witness rank and a general protocol
-for model selection under a testing budget. Witness rank counts the tests
-needed, in predicted order, to improve on a model's first choice by more
-than a specified margin. The protocol uses witness ranks on a measured
-batch to set a common shortlist length, then selects the model whose
-shortlist yields the best measured outcomes. Across four protein and DNA
-datasets, median ranks ranged from three to five tests when a witness
-existed. On two protein datasets, the protocol selected a model with the
-best held-out result in 19 of 30 splits, compared with 12 for selection
-by validation accuracy. A battery electrolyte screen illustrates how to
-reuse the batch to evaluate a new model. In neural network hyperparameter
-search, a new model led all four existing models in predictive accuracy
-on 218 splits. At equal training budgets, its shortlist yielded a more
-accurate network than the selected model's on 42 of those splits.
+When only a few candidates can be tested, a small error near the top of a
+ranking can change the outcome of a search while barely affecting average
+predictive accuracy. We introduce witness rank and a general protocol for
+model selection under a testing budget. Witness rank counts how many
+candidates must be tested in order, starting with the model's first choice,
+to improve on that choice by more than a specified margin. On a measured batch, the protocol rounds up the mean finite witness
+rank to set a common shortlist length and selects the model with the
+best measured outcomes on its shortlist. Across four protein
+and DNA datasets, median witness ranks ranged from three to five when an
+improvement was possible. On two protein datasets, the protocol selected
+a model with the best held-out result in 19 of 30 splits, compared with
+12 for selection by validation accuracy. A battery electrolyte screen
+illustrates how the same batch can serve to evaluate a new model. In neural
+network search, we examined cases where a new predictor was more accurate
+than all four existing models. At the same testing budget, switching to
+the new predictor yielded a better network in 19\% of those cases for an
+ensemble and 45\% for a pretrained model.
 \end{abstract}
 
 \section{Introduction}
@@ -211,11 +211,11 @@ of the same proxy leaves the selection regret unchanged.
   \includegraphics[width=\linewidth]{figures/fig1_framework.png}
   \caption{\textbf{Two sources of error in a search for the best candidate.}
   \emph{(a)} Limited search can miss the true maximum (left). Maximizing a proxy
-  can also select the wrong candidate (right). The orange point shows a tested
-  alternative whose gain $L_B$ establishes a lower bound on selection regret.
-  \emph{(b)} The shaded region covers the first three tests in predicted order.
-  The dashed line marks the threshold for improvement, 0.05 standard deviations
-  above the first candidate's score.}
+  can also select the wrong candidate (right). The orange point marks the best
+  tested candidate. Its measured gain $L_B$ gives a lower bound on
+  selection regret. \emph{(b)} Each probe tests the candidate at predicted rank $r$.
+  Among the first three tests (shaded), only the third exceeds the dashed
+  threshold of 0.05 standard deviations above the first score, so $R_\Delta=3$.}
   \label{fig:framework}
 \end{figure}
 
@@ -234,10 +234,8 @@ witness rank
   \label{eq:witness-rank}
 \end{equation}
 We set $\wrankd=\infty$ if the pool contains no witness and write
-$\wrank=R_0$ when any strict improvement counts. In Figure~\ref{fig:framework}b,
-the third candidate is the first above the threshold, so Equation~\eqref{eq:witness-rank}
-gives $\wrankd=3$. A later candidate can yield a larger gain without changing
-the witness rank. For a set $S_B$ of $B$ tested candidates including the
+$\wrank=R_0$ when any strict improvement counts. As Figure~\ref{fig:framework}b illustrates,
+a later candidate can yield a larger gain without changing the witness rank. For a set $S_B$ of $B$ tested candidates including the
 nomination, the largest measured gain is
 \begin{equation}
   \LB=\max_{x\in S_B} f(x)-f(\xhstar).
@@ -361,10 +359,11 @@ We estimate the budget from a measured batch $\mathcal C$ held out from
 training and drawn from the same population as the next pool
 (Algorithm~\ref{alg:protocol}). Each model ranks the batch for the same
 objective, so its predictions need only be comparable within that model.
-At zero margin, the finite ranks count the tests needed to improve on
-each suboptimal first choice. We round their mean up to obtain $B$, assuming comparable cost per test. Models that
-rank a best candidate first contribute no finite rank but remain eligible
-for selection.
+At zero margin, the mean finite rank estimates how many tests an
+existing model needs, on average, to improve on a suboptimal first choice
+in this batch. When tests have comparable costs, we round this mean up to
+set the common budget $B$. A model that already ranks a best candidate
+first remains eligible for selection but contributes no finite rank.
 
 \begin{algorithm}[htbp]
 \caption{Budget calibration and model selection for a fixed objective}
@@ -445,8 +444,8 @@ sequence first, so the two finite ranks gave $B=\lceil(2+3)/2\rceil=3$.
 
 \begin{table}[htbp]
 \caption{\textbf{Model selection and replacement at a common budget of three tests.}
-Each block is one of 15 splits per dataset. The first three models set the budget
-on 12 sequences. A witness rank of $\infty$ means the first choice was best.
+Each block compares three existing models and one new model on a single split.
+The first three rows determine the budget and incumbent from 12 sequences. A witness rank of $\infty$ means the first choice was best.
 Calibration columns list measured scores in descending order. The final column
 gives the best of three held-out scores. Bold marks the chosen model. Scores
 are log binding fitness for GB1 and fitness for TrpB.}
@@ -504,9 +503,9 @@ the DNA results in detail.
 
 To evaluate a new model with consistently higher predictive accuracy, we
 combined the four models into an ensemble (Appendix~\ref{sec:controls}).
-It had the highest held-out $R^2$ on all 45 protein and DNA splits. At the
-calibrated budget, its best result exceeded the incumbent's in 14 splits,
-matched it in seven and fell short in 24.
+On all 45 protein and DNA splits, the ensemble had higher held-out $R^2$
+than any component model. Its shortlist improved the best outcome in
+14 splits, matched it in seven and fell short in 24.
 
 \FloatBarrier
 \section{Model selection for battery electrolytes}
@@ -523,7 +522,7 @@ other seven models to set the budget and select the incumbent.
 
 The nine electrolytes contained 1\,M lithium bis(trifluoromethanesulfonyl)imide
 (LiTFSI) in different solvents or mixtures. Each model ranked the formulations
-by its mean prediction over five folds. We measured conductivity once per
+by its mean prediction over five folds. We measured conductivity $\sigma$ once per
 formulation at 23\,$^\circ$C (Appendix~\ref{app:wetlab}). For five existing
 models the second choice was more conductive than the first, while MolSets
 first improved at rank three. Only SMI-TED-IC~\citep{zohair2025chemical}
@@ -533,10 +532,10 @@ ranked the most conductive formulation first, so it had no witness.
   \centering
   \includegraphics[width=0.98\linewidth]{figures/fig4_electrolytes.png}
   \caption{\textbf{The incumbent and the new model both recommend the two most conductive mixtures.}
-  Each panel shows the nine measured conductivities in one model's predicted order.
-  Shading marks the three recommendations. The colored bar and dashed line give
-  the conductivity of the first choice, and the black bar marks the first
-  improvement, if any. Ratios give PC:DEC by volume.}
+  Each panel shows the nine measured conductivities in predicted order.
+  Shading marks the shortlist. The colored bar and dashed line mark the
+  first choice, and the black bar marks the first improvement at rank $R$,
+  if any. Ratios give PC:DEC by volume.}
   \label{fig:electrolyte}
 \end{figure}
 
@@ -578,77 +577,71 @@ PerForm (new) & \textbf{0.986} & 1,2-DMB   & 1.93 & 2        & 5.91 & 5.62 & 1.9
 \end{tabular*}
 \end{table}
 
-PerForm ranked the least conductive formulation first and the two most conductive
-mixtures second and third (Figure~\ref{fig:electrolyte}). At $B=3$, PerForm and SMI-TED-IC tied on the
-two best measured outcomes. The protocol retained SMI-TED-IC because its remaining
-formulation, 2-methyltetrahydrofuran, measured 3.04\,mS\,cm$^{-1}$, compared with
-1.93\,mS\,cm$^{-1}$ for PerForm's first choice, 1,2-dimethoxybenzene (1,2-DMB).
+PerForm ranked the least conductive formulation first and the two most
+conductive mixtures next (Figure~\ref{fig:electrolyte}). With identical scores for the two best mixtures, SMI-TED-IC retained first place on the third score,
+3.04\,mS\,cm$^{-1}$ for 2-methyltetrahydrofuran versus 1.93\,mS\,cm$^{-1}$
+for 1,2-dimethoxybenzene (1,2-DMB).
 
-\FloatBarrier
 \section{Neural network hyperparameter search}
 \label{sec:config-search}
 
-The electrolyte study illustrates how to compare models on a single measured
-batch. In neural network hyperparameter search, recorded training runs let
-us repeat the comparison on configurations outside the calibration batch.
-We used LCBench~\citep{zimmer2021autopytorch}, which covers 2{,}000 configurations
-on each of 35 classification tasks. Four models predicted validation accuracy
-after 50 epochs from the hyperparameters alone.
+The electrolyte study uses a single batch, whereas recorded network
+training runs let us evaluate the selected model on new configurations.
+LCBench~\citep{zimmer2021autopytorch} provides 2{,}000 configurations for each
+of 35 classification tasks. Four models predicted validation accuracy after
+50 epochs from the hyperparameters alone. We used 15 splits per task.
 
-We first examined how quickly each ranking led to a better network, using the
-same margin of $0.05\,\mathrm{SD}$ as in Figure~\ref{fig:audit}b. Of 2{,}100
-held-out rankings, 1{,}309 contained a witness, with a median rank of three.
-Keeping each model's first choice fixed, we compared its next 15 recommendations
-with 15 configurations drawn at random. Following the ranking made finding a
-witness 2.86 times as likely (48.6\% versus 17.0\% expected under random sampling).
+At the margin of $0.05\,\mathrm{SD}$ used in Figure~\ref{fig:audit}b,
+1{,}309 of the 2{,}100 held-out rankings contained a witness, with a median
+rank of three. After the first choice, testing the next 15 configurations
+in predicted order made finding a witness 2.86 times as likely as sampling
+15 at random (48.6\% versus 17.0\%).
 
-We then used the four models to set the budget and select an incumbent
-against which to evaluate a new ensemble. On 218 of the 491 splits with
-a calibrated budget, the ensemble achieved a higher held-out $R^2$ than
-all four models. For the same number of training runs, its shortlist
-yielded a more accurate network than the incumbent's in 42 cases, the
-same accuracy in 130 and lower accuracy in 46 (Figure~\ref{fig:replacement}).
+On 491 of the 525 splits, at least one model had a finite witness rank.
+At each calibrated budget, we evaluated a four-model ensemble, as in the
+sequence study (Figure~\ref{fig:replacement}a), and a pretrained tabular
+predictor, TabICLv2~\citep{qu2026tabiclv2}. The ensemble led all four
+original models in held-out $R^2$ on 218 splits and found a better network
+than the incumbent on 42 of them. TabICLv2 led on 438 splits and found
+a better network on 195 (Figure~\ref{fig:replacement}b).
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{figures/fig_replacement.png}
-  \caption{\textbf{The more accurate predictor improved the best result in fewer than
-  a third of searches in each setting.} On splits where the ensemble led all four
-  models in held-out $R^2$, the bars compare the best sequence score (left) or network
-  accuracy (right) on the ensemble's shortlist with the best on an equally long
-  shortlist from the incumbent.}
+  \caption{\textbf{The more accurate predictor improved the best result in
+  fewer than half the comparisons in every group.} Bars compare equally long
+  shortlists with the incumbent's on splits where the new predictor led all
+  four original models in held-out $R^2$. Numbers give split counts.
+  \emph{(a)} A four-model ensemble on each sequence dataset.
+  \emph{(b)} Two network predictors evaluated separately against the same incumbents.}
   \label{fig:replacement}
 \end{figure}
 
-Overlap between the shortlists explains most of the ties in the right panel
-of Figure~\ref{fig:replacement}. In 119 of the 130 ties, the two shortlists
-shared a configuration that attained the highest accuracy on both. Its exact
-position in either ranking made no difference once both models placed it
-within the testing budget.
-
-To assess how well the calibration batch predicted the benefit of switching,
-we considered all 491 eligible splits, regardless of which model had the
-higher $R^2$. The protocol recommended switching in six of the 97 cases
-where the ensemble yielded a more accurate network.
+The shortlists often included the same best network, accounting for
+119 of the ensemble's 130 ties and 166 of the 191 ties for TabICLv2.
+To see how often the calibration batch identified an improvement before
+the new networks were evaluated, we examined all 491 eligible splits.
+The batch identified 6 of the 97 gains available from switching to the
+ensemble and 69 of the 216 available from TabICLv2. Always adopting
+TabICLv2 gave higher mean accuracy than switching only when it won on the batch.
 
 \section{Discussion and conclusion}
 \label{sec:discussion}
 \label{sec:conclusion}
 
-The testing budget determines which differences between rankings affect
-the outcome of a search. With one test in the electrolyte study, switching
-models would have replaced the most conductive formulation with the least
-conductive one. With three tests, both shortlists included the two most
-conductive mixtures. The comparison applies to this batch, where each
-formulation was measured once.
+A new model improves the outcome of a search only if its shortlist
+includes a better candidate within the testing budget. In the electrolyte study,
+switching models would have replaced the most conductive formulation
+with the least conductive one at a budget of one test. With three tests,
+both shortlists included the two most conductive mixtures.
 
-When the budget is flexible, witness ranks on a measured batch estimate how
-far to search for a first improvement, even when pool size gives little
-guidance (Appendix~\ref{app:scaling}). At equal total cost, calibrated and even
-allocations gave similar mean outcomes on proteins and network configurations,
-while even allocation gave higher mean DNA binding scores. When calibration
-required new training runs, using those runs to test more candidates directly
-gave higher mean accuracy (Appendix~\ref{app:configs}).
+Witness rank gives a laboratory a way to estimate how far to search for
+a first improvement when pool size offers little guidance. As the sequence
+pools grew from 1{,}000 to more than 150{,}000 candidates, median finite
+ranks stayed between two and six (Appendix~\ref{app:scaling}). In network
+rankings with two or more successive improvements, finding the second
+took a median of six more tests after the first
+(Appendix~\ref{app:configs}).
 
 A batch assembled from existing models can omit a new model's strongest
 recommendations. In the sequence study, adding up to four of the new
@@ -658,9 +651,9 @@ use existing measurements for an initial comparison and reserve further
 tests for leading candidates missing from the batch.
 
 \section*{Code and data availability}
-The code for the audits, rank shuffling, margin analysis and controlled rankings is available at
-\url{https://github.com/lmondonico/bao-cui-witnessrank}. Appendix~\ref{app:wetlab}
-reports the electrolyte measurements and predictions.
+The repository at \url{https://github.com/lmondonico/bao-cui-witnessrank}
+contains the analysis code and the benchmark splits, measurements and
+model predictions for the electrolyte study (Appendix~\ref{app:wetlab}).
 
 \clearpage
 \bibliographystyle{unsrtnat}
@@ -834,15 +827,15 @@ exact measurements and requires no estimate of the model's accuracy.
 For the coverage analysis at $\Delta=0$, we excluded the 30 optimizer audits and combined
 the 200 proxy audits with 165 additional fits. The resulting 365 audits comprised 50 on
 avGFP and 105 on each other landscape.
-Across 876{,}000 draws at two budgets and several confidence levels, 99.85\% of upper bounds fell
-below one. Coverage met or exceeded the nominal level in every setting, although the mean 95\%
-bounds at $q=16$ were two to fifteen times the measured prevalence (Table~\ref{tab:residual}).
+Coverage met or exceeded the nominal level, but the bounds were loose
+when witnesses were rare. On GB1 the mean upper bound fell from 0.189 with
+16 draws to 0.065 with 64, compared with a measured fraction of 0.013 (Table~\ref{tab:residual}).
 
 \begin{table}[htbp]
 \caption{\textbf{Random sampling bounds the fraction of candidates that improve on the nomination.}
-For 365 audits at zero margin, coverage is the percentage of samples whose
-95\% upper bound included the true witness fraction. Draw counts refer to the
-independent random sample.}
+Each row compares the measured prevalence with the mean upper bound at two
+sample sizes. Coverage is the percentage of random samples for which the
+95\% bound was at least the true fraction of witnesses at zero margin.}
 \label{tab:residual}
 \centering
 \small
@@ -1033,7 +1026,7 @@ use the measured selection scores to order candidates.
 
 \begin{table}[htbp]
 \caption{\textbf{Early witnesses persist at high rank correlation.}
-Rows include rankings with $\rho_{\mathrm{tail}}\geq0.875$ in the selection pool at $\Delta=0.05\,\mathrm{SD}$.
+Each row summarizes constructed rankings with $\rho_{\mathrm{tail}}\geq0.875$ in the selection pool at $\Delta=0.05\,\mathrm{SD}$.
 Rank statistics use only audits with a witness. The last two columns report recall
 by test 16 across all audits and among those with a witness, respectively.}
 \label{tab:quality}
@@ -1157,8 +1150,9 @@ onward, predicted order removed the most regret at every budget studied (Figure~
   \centering
   \includegraphics[width=0.96\linewidth]{figures/figA_probe_policies.png}
   \caption{\textbf{Testing in predicted order found a witness in all 60 cases by $B=64$.}
-  \emph{(a)} Recall at $\Delta=0$. \emph{(b)} Mean fraction of regret removed, $\LB/\gver$.
-  Shading shows 95\% bootstrap intervals.}
+  All policies start with the nomination. The top-$B$ policy follows predicted order.
+  \emph{(a)} Recall at $\Delta=0$. \emph{(b)} Mean fraction of regret removed,
+  $\LB/\gver$. Shading shows 95\% bootstrap intervals.}
   \label{fig:probe-policies}
 \end{figure}
 
@@ -1172,7 +1166,8 @@ and resampled splits within each dataset.
   \centering
   \includegraphics[width=0.96\linewidth]{figures/figA_certified_repair.png}
   \caption{\textbf{Predicted order removed more regret than random sampling on all four datasets.}
-  \emph{(a)} Mean $\LB/\gver$ in predicted order. \emph{(b)} Paired gains at $B=256$.
+  \emph{(a)} Mean $\LB/\gver$ in predicted order. \emph{(b)} Difference in this fraction
+  between predicted and random order at $B=256$, paired by nomination.
   Bands and bars show 95\% bootstrap intervals.}
   \label{fig:repair}
 \end{figure}
@@ -1203,7 +1198,8 @@ cases in which the outcome after refitting fell below the nomination.
 
 \begin{table}[H]
 \caption{\textbf{Recall at matched budgets across 7{,}300 campaigns.}
-Bold marks the highest recall per dataset at $\Delta=0.05\,\mathrm{SD}$.}
+Each row pools four testing schedules for one dataset. Bold marks the policy
+with the highest fraction of campaigns finding a witness at $\Delta=0.05\,\mathrm{SD}$.}
 \label{tab:policies}
 \centering
 \small
@@ -1262,6 +1258,7 @@ Tests per shortlist & 3 (2--5) & 4 (3--5) & 4 (2--4) \\
 \midrule
 \multicolumn{4}{@{}l}{\textbf{Mean best held-out score after $B$ tests}} \\
 Witness rank protocol & 0.964 & 0.761 & 1.893 \\
+Highest $R^2$ on the calibration batch & 0.968 & 0.760 & 1.996 \\
 Highest $R^2$ on 16 validation examples & 0.970 & 0.674 & 1.686 \\
 Highest $R^2$ on the full validation set & 0.973 & 0.718 & 1.908 \\
 Uniform random choice of model & 0.960 & 0.648 & 1.666 \\
@@ -1274,10 +1271,12 @@ Highest $R^2$ on the full validation set & 5 & 5 & 7 \\
 \end{tabular*}
 \end{table}
 
-Both $R^2$ rules used models tuned on the full validation set of 620 to 2{,}048
-examples. For selection, one rule used the full set and the other used 16 examples.
-To estimate the performance of the second rule, we averaged its results over
-500 random draws per split, using the same draw for all four models.
+All models were tuned on 620 to 2{,}048 validation examples. We selected
+by $R^2$ on the full validation set, on 16 examples drawn from it or on
+the same calibration batch used by the protocol. For the 16-example
+comparison we averaged over 500 draws per split, using the same draw
+for all four models. On GB1, selection by calibration $R^2$ chose pairwise
+ridge on all 15 splits and gave the highest mean fitness (1.996).
 
 \clearpage
 \paragraph{Predictive accuracy and selection frequency.}
@@ -1376,7 +1375,7 @@ from the other four.
 We evaluated RaM-ListNet trained under the full schedule in Appendix~\ref{app:published}
 as a fifth model on the three splits per dataset shared with the four-model study.
 On held-out sequences it improved on the incumbent in seven cases, matched it in
-one and scored lower in one. The original calibration batches led to no switches.
+one and scored lower in one. The original batches led to no switches.
 We then added RaM-ListNet's top four recommendations from the calibration half to
 each batch while keeping the incumbent and budget fixed. Of the four resulting
 switches, three improved the held-out score and one left it unchanged.
@@ -1385,22 +1384,23 @@ Table~\ref{tab:switches} excludes these nine additional comparisons.
 \subsection{Gains from model selection across datasets}
 \label{sec:relative}
 
-To compare model selection across datasets, we express each rule's gain
-over random selection as a fraction of the largest gain possible with
-the same four shortlists (Table~\ref{tab:selection}). We calculate that
-upper limit by choosing the best shortlist on each split after observing
-all outcomes.
-We estimated standard errors from 1{,}000 bootstrap resamples of the 15 splits, keeping
-the four replacement comparisons from each split together.
+The datasets use different score scales. For each rule, we subtract the
+mean score of a uniformly chosen shortlist and divide by the gap between
+this baseline and the mean score obtained by choosing the best of the four
+shortlists after testing. We compute both differences across the same splits.
+In the replacement study this measure includes the initial choice of incumbent.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{figures/fig3_model_selection.png}
-  \caption{\textbf{A small calibration batch recovers most of the gain from model selection on
-  TrpB and GB1.} The reference values are random selection (0) and the best of the four
-  shortlists after testing (1). \emph{(a)} All four families contribute candidates to the batch.
-  \emph{(b)} Three families contribute and the fourth enters as a new model.
-  Error bars show one bootstrap standard error over 15 splits per dataset.}
+  \caption{\textbf{The protocol recovered more than half of the available
+  gain on both protein datasets.} Zero denotes random model selection and
+  100\% the best of four shortlists on each split.
+  \emph{(a)} All four models contribute to calibration.
+  \emph{(b)} Three models contribute and the fourth enters as a new model.
+  Points show estimates and bars extend one bootstrap standard error in
+  each direction. We resampled the 15 splits 100{,}000 times per dataset,
+  keeping the four comparisons within each split together in panel~(b).}
   \label{fig:selection}
 \end{figure}
 
@@ -1408,71 +1408,50 @@ With all four models available, the protocol recovered 61\% of the gain on TrpB
 and 68\% on GB1 (Figure~\ref{fig:selection}a). Selection by $R^2$ recovered 38\%
 and 72\% with all validation examples, compared with 14\% and 6\% with 16 examples.
 When a new model entered the comparison (Figure~\ref{fig:selection}b), the protocol
-recovered 54\% on TrpB and 64\% on GB1. These percentages measure the outcome of the
-entire decision, including the initial choice of incumbent.
+recovered 54\% on TrpB and 64\% on GB1.
 
 \subsection{Additional application to DNA binding}
 \label{app:dna}
 
-On TF-Bind-8, different shortlists often yielded similar binding scores. In TF-Bind-8 split 4, the ranking model, pairwise ridge, ExtraTrees and the
+In TF-Bind-8 split 4, the ranking model, pairwise ridge, ExtraTrees and the
 conservative model had witness ranks of 2, 4, 5 and 2 on the 13 calibration
 sequences. The mean of 3.25 gave a budget of four tests. The conservative and
 ranking models tied on the best score in the batch. The protocol selected the
 conservative model on the strength of its second-best measured score (0.979 versus 0.949).
 Both models reached 0.973 on held-out sequences, compared with 0.976 for ExtraTrees.
 
-Across 15 splits, the best shortlist averaged 0.981 and a random choice averaged
-0.960. The protocol recovered 18\% of this small gain with a standard error of 63
-percentage points. Selection by $R^2$ recovered 46\% with 16 validation examples
-and 63\% with the full set. In the replacement study, three of the eleven switches
-improved the held-out binding score (Table~\ref{tab:switches}).
+The TF-Bind-8 estimates in Figure~\ref{fig:selection} are less precise
+because the shortlists gave similar scores. Across 15 splits, the best shortlist
+averaged 0.981 and random selection averaged 0.960. Dividing by this small
+gap magnifies variation across splits. The protocol recovered an estimated
+18\% of the gain in panel~(a), with a standard error of 63 percentage points.
+When we omitted one split at a time, estimates ranged from $-40\%$ to $78\%$.
+Table~\ref{tab:selection} gives the scores in the original units.
 
 \clearpage
-\subsection{Budget allocation and evaluation of a more accurate model}
+\subsection{Evaluation of a more accurate ensemble}
 \label{sec:controls}
 
-The comparisons in Table~\ref{tab:selection} give every rule the budget set by
-witness rank. To distinguish the effect of budget allocation from that of
-model selection, we varied each in turn while keeping the four models and
-the measured batches fixed (Table~\ref{tab:controls}).
-
-\paragraph{Allocation at equal total cost.}
-For each dataset, we distributed the same total number of held-out tests
-as evenly as possible across the 15 splits. We assigned three tests to each
-split and averaged over all ways to choose which splits received a fourth.
-For each allocation we repeated model selection and held-out evaluation. The calibrated budget gave slightly higher mean
-fitness on TrpB, while even allocation gave higher mean scores on GB1 and
-TF-Bind-8.
-
-\paragraph{Selection on the same measurements.}
-To give both selection rules the same observations, we computed $R^2$ on
-the calibration batch and kept the budget set by witness rank.
-On TrpB the two rules gave nearly identical mean fitness (0.760 and 0.761).
-On GB1, selection by batch $R^2$ chose pairwise ridge on all 15 splits and
-gave the highest mean fitness (1.996). Computing $R^2$ on 16 random validation
-examples instead gave 1.686.
+We combined the four models to test whether gains in predictive accuracy
+carried over to the best result on the shortlist. We fitted the ensemble
+by least squares on each validation set, with
+nonnegative coefficients and a free intercept. We then evaluated the ensemble
+on the original calibration batch, keeping the incumbent and shortlist
+length fixed (Table~\ref{tab:controls}).
 
 \begin{table}[H]
-\caption{\textbf{Budget allocation, model selection and evaluation of a new ensemble.}
-Each distinct calibration sequence counts once per split. Scores are means of
-the best held-out result over 15 splits. The individual model benchmark is the
-mean of the highest $R^2$ among the four models on each split.}
+\caption{\textbf{Predictive accuracy and shortlist outcomes for the ensemble.}
+Each column summarizes 15 splits. For each split we compared the ensemble's
+held-out $R^2$ with the highest of the four individual values. The last two
+rows report the mean best held-out score when adopting the ensemble on every
+split or only when it won on the calibration batch.}
 \label{tab:controls}
 \centering
 \small
 \renewcommand{\arraystretch}{1.12}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lccc@{}}
 \toprule
-Measure or selection rule & TF-Bind-8 & TrpB & GB1 \\
-\midrule
-\multicolumn{4}{@{}l}{\textbf{Totals across 15 splits}} \\
-Calibration measurements & 198 & 225 & 232 \\
-Held-out tests & 51 & 57 & 54 \\
-\midrule
-\multicolumn{4}{@{}l}{\textbf{Mean best held-out score at equal total cost}} \\
-Witness rank protocol & 0.964 & 0.761 & 1.893 \\
-Even allocation with shortlist selection & 0.970 & 0.757 & 1.897 \\
-Calibrated budget with selection by batch $R^2$ & 0.968 & 0.760 & 1.996 \\
+Measure & TF-Bind-8 & TrpB & GB1 \\
 \midrule
 \multicolumn{4}{@{}l}{\textbf{Mean predictive accuracy on the held-out half of each pool}} \\
 Highest individual $R^2$ & 0.571 & 0.394 & 0.534 \\
@@ -1488,13 +1467,10 @@ Mean best score after screening & 0.963 & 0.756 & 1.922 \\
 \end{tabular*}
 \end{table}
 
-\paragraph{Screening the ensemble.}
-We fitted a linear combination of the four predictions by least squares on each
-validation set, with nonnegative coefficients and a free intercept. We kept the
-incumbent, batch and testing budget fixed. The ensemble had the highest $R^2$
-on the held-out half of every pool. Screening led to seven switches, five of
-which improved the best measured outcome. The original batches missed the other
-nine opportunities to improve on the incumbent.
+Of the 14 splits on which the ensemble improved on the incumbent's best
+held-out result, the calibration batch identified five. The protocol
+recommended switching on two further splits where the ensemble gave
+no improvement.
 
 \clearpage
 \section{Electrolyte measurements and model predictions}
@@ -1509,12 +1485,15 @@ We used the same CALiSol-23 benchmark for AttentiveFP~\citep{xiong2020pushing},
 SMI-TED-IC~\citep{zohair2025chemical}, MolSets~\citep{zhang2024learning},
 MM-MoLFormer~\citep{soares2023capturing}, GeoMix~\citep{li2025geometric},
 F-GCN~\citep{sharma2023formulation}, XGBoost~\citep{chen2016xgboost} and
-PerForm~\citep{mondonico2026predicting}. The benchmark reserves 10\% for testing and uses five
-cross-validation folds on the rest. The panel excluded from all splits comprises
-LiBF$_4$ in PC or PC:DEC, LiPF$_6$ in PC and LiTFSI in 1,2-dimethoxyethane (DME).
-None of these formulations appeared in the calibration batch.
+PerForm~\citep{mondonico2026predicting}. The benchmark excludes a separate panel
+of LiBF$_4$ in PC or PC:DEC, LiPF$_6$ in PC and LiTFSI in 1,2-dimethoxyethane
+(DME). None of these formulations appeared in the calibration batch.
 
-On the shared test set, all eight models had $R^2\geq0.950$ (Table~\ref{tab:calisol-r2},
+Of the 10{,}280 benchmark measurements, we used 9{,}252 for fivefold
+cross-validation and 1{,}028 for testing. All 95 combinations of salt and
+solvents in the test set also occurred in the training and validation pool,
+often at different concentrations or temperatures. On this test set, all
+eight models had $R^2\geq0.950$ (Table~\ref{tab:calisol-r2},
 Figure~\ref{fig:calisol}). Applying the trained models to the test inputs without refitting
 reproduced every stored prediction within $1.1\times10^{-5}$ in $\log_{10}$ units.
 We predicted all nine formulations together because GeoMix handles a single input differently.
@@ -1621,11 +1600,13 @@ F-GCN & 2 & 2 & 2 & 2 & 2 \\
 \end{table}
 
 \paragraph{Overlap with the training data.}
-Of the measured formulations, only 1\,M LiTFSI in PC appears in CALiSol-23, in 33 measurements between
-$-55$ and 102\,$^\circ$C. The nearest, at 23.8\,$^\circ$C and 4.89\,mS\,cm$^{-1}$, is a training measurement in four
-folds and a validation measurement in the fifth. CALiSol-23 contains PC:DEC mixtures only with other
-salts, 2-MeTHF only with LiAsF$_6$, and DEC alone, DEE, DEGDEE, and 1,2-DMB only without salt.
-Excluding LiTFSI in PC from our batch left all witness ranks and shortlist scores unchanged.
+For eight of the nine laboratory formulations, the combination of salt
+and solvents was absent from the benchmark. The exception, 1\,M LiTFSI in PC,
+appears in 33 benchmark measurements between $-55$ and 102\,$^\circ$C.
+The measurement closest to our temperature, 4.89\,mS\,cm$^{-1}$ at
+23.8\,$^\circ$C, was used for training in four folds and validation in
+the fifth. Excluding this formulation from the laboratory batch left all
+eight witness ranks and shortlist scores unchanged.
 
 \clearpage
 \paragraph{Materials and measurements.}
@@ -1689,20 +1670,20 @@ DEE        & 4.37 & 10.79 & 2 &  7.98 & 3 \\
 \section{Pool size and witness rank}
 \label{app:scaling}
 
-We measured zero-margin witness ranks in nested subsets of TF-Bind-8, TrpB
-and GB1 to see how the testing cost changed as the pools grew. Across models
-and pools of 1{,}000 to 152{,}929 sequences, median finite ranks ranged from
-two to six (Figure~\ref{fig:scaling}). Of 840 rankings, 817 contained a
-witness and 805 revealed one within 64 tests. In the three full pools,
-every ranking revealed a witness within 64 tests.
+To examine how the cost of finding an improvement varies with pool size,
+we measured witness rank at zero margin on nested subsets of TF-Bind-8,
+TrpB and GB1 ranging from 1{,}000 to 152{,}929 sequences
+(Figure~\ref{fig:scaling}). Of 840 rankings, 817 contained a witness and
+805 revealed one within 64 tests. In the three full pools, every ranking
+revealed a witness within 64 tests.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.64\linewidth]{figures/figA_scaling_rank.png}
-  \caption{\textbf{Median witness ranks remained small as the sequence pools grew.}
-  Gray squares and bars show the median and range of the model and dataset medians
-  at each pool size. The colored curves illustrate four hypothetical placements of
-  the first witness, from a fixed rank of eight to halfway down the list.}
+  \includegraphics[width=\linewidth]{figures/figA_scaling_rank.png}
+  \caption{\textbf{Median witness ranks stayed between two and six as the pools grew.}
+  Each marker shows the median finite rank for one model over 15 splits.
+  The four markers at each pool size are offset for visibility.
+  The last group in each panel uses the full selection pool.}
   \label{fig:scaling}
 \end{figure}
 
@@ -1712,11 +1693,12 @@ every ranking revealed a witness within 64 tests.
 \section{Neural network configuration selection}
 \label{app:configs}
 
-We replayed the searches in Section~\ref{sec:config-search} on 15 splits
-per task to distinguish the cost of measuring a calibration batch from
-the effect of varying the budget. ExtraTrees~\citep{geurts2006extremely},
+To assess how well model selection transferred to new configurations, we
+kept the evaluation pool separate throughout fitting and calibration.
+ExtraTrees~\citep{geurts2006extremely},
 CatBoost~\citep{prokhorenkova2018catboost}, XGBoost~\citep{chen2016xgboost} and
-TabM~\citep{gorishniy2025tabm} predicted accuracy from seven hyperparameters.
+the neural predictor TabM~\citep{gorishniy2025tabm} predicted accuracy
+from seven hyperparameters.
 Each split used 512 training configurations, 256 for validation and 616 each
 for calibration and evaluation. We fitted a linear ensemble with nonnegative
 weights on the validation set and withheld it from calibration.
@@ -1730,52 +1712,61 @@ The rates in Section~\ref{sec:config-search} include all four models on all
 order was 31.6 percentage points (95\% interval $[25.2,\,38.0]$ from 20{,}000
 paired bootstrap resamples of the 35 tasks).
 
-\paragraph{Cost of calibration.}
+\paragraph{Eligibility for model comparison.}
 Pooling the four leading configurations from each model yielded a witness
-on 474 of 525 splits at zero margin. We doubled each model's contribution
-until a witness appeared or the pool was exhausted, obtaining 17 more budgets.
-On the remaining 34 splits every model ranked an optimal configuration first.
-These searches used 20{,}944 of the 27{,}895 calibration evaluations.
+on 474 of 525 splits at zero margin. Doubling each model's contribution
+until a witness appeared or the pool was exhausted yielded 17 more eligible
+splits. On the remaining 34 splits, every model ranked an optimal
+configuration first, so no finite witness rank existed. These splits
+accounted for 20{,}944 of the 27{,}895 calibration evaluations.
 
-\paragraph{Allocation of the testing budget.}
-Witness rank allocated 3{,}183 held-out tests across 491 eligible splits,
-with a median of three tests per split. To isolate the effect of adapting
-the budget, we redistributed each task's tests as evenly as possible across
-its splits. Both rules used the same calibration measurements. We repeated
-model selection at each assigned length, using the entire batch if it was
-shorter, and averaged over ties and assignments as in Appendix~\ref{sec:controls}.
-We averaged the best held-out accuracy over eligible splits within each task,
-then gave each of the 35 tasks equal weight.
+\paragraph{Evaluating new predictors.}
+We supplied TabICLv2 with the same 512 training examples as the four
+original models. Across 525 splits, mean held-out $R^2$ was 0.781 for
+TabICLv2, 0.750 for the ensemble and 0.753 for the strongest original
+predictor (TabM). We kept the original calibration batch, incumbent and shortlist
+length fixed for both comparisons (Table~\ref{tab:network-screen}).
 
-Mean accuracy was 80.358\% with witness rank and 80.340\% with even
-allocation. The difference of 0.018 percentage points had a 95\% interval
-of $[-0.102,\,0.148]$ from 20{,}000 paired bootstrap resamples of tasks.
-A fixed budget of four tests per split gave 80.379\% with a smaller total
-of 1{,}964 held-out tests. Costs count network evaluations, whose training
-times vary by configuration.
+In Figure~\ref{fig:replacement}, the incumbent already found the best
+network in the pool on 80 of the 218 splits where the ensemble led in
+$R^2$ and 145 of the 438 where TabICLv2 led. We counted a shared best
+configuration only if the same configuration attained the highest
+accuracy on the new shortlist and on every tied incumbent's shortlist.
 
-\paragraph{Evaluating a new model.}
-In 80 of the 218 searches in Figure~\ref{fig:replacement} (right), the
-incumbent already attained the highest accuracy in the pool, leaving 138
-opportunities to improve. In the exploratory analysis of ties, we matched
-configurations by identifier. When several models shared first place on
-the calibration batch, we counted a match only if the same configuration
-attained the best accuracy on every winning shortlist and the ensemble's.
-Of the 27 switches recommended across all eligible splits, six improved
-accuracy, 16 left it unchanged and five reduced it.
-
-\paragraph{When calibration requires new measurements.}
-In an exploratory comparison, we stopped after the initial batch and used four
-tests on the 51 splits without a witness. Spending 5{,}534 evaluations on calibration
-and 1{,}926 on held-out configurations gave 80.349\% mean accuracy. Selecting by
-validation $R^2$ and distributing all 7{,}460 evaluations evenly within tasks for
-direct testing gave 80.606\%. Both model choice and shortlist length changed.
+\begin{table}[H]
+\caption{\textbf{Decisions to switch predictors in neural network search.}
+Both predictors faced the same incumbent on each of 491 eligible splits.
+The first row counts all opportunities for improvement. The next four
+rows describe the switches recommended on the calibration batch.
+The last two rows compare each switching rule with keeping the incumbent,
+averaging accuracy changes over splits within each task and then over 35 tasks.}
+\label{tab:network-screen}
+\centering
+\small
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Measure & Ensemble & TabICLv2 \\
+\midrule
+Splits where switching would improve accuracy & 97 & 216 \\
+Switches recommended by the protocol & 27 & 153 \\
+Recommended switches that improved accuracy & 6 & 69 \\
+Recommended switches that left accuracy unchanged & 16 & 69 \\
+Recommended switches that reduced accuracy & 5 & 15 \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Mean change in accuracy (percentage points)}} \\
+Switch when the new predictor wins on the batch & $-0.025$ & $+0.100$ \\
+Always use the new predictor & $-0.134$ & $+0.363$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
 
 \paragraph{Successive improvements.}
 At zero margin, the second witness is the first later candidate in the
-ranking to outperform the first witness. Of 2{,}100
-held-out rankings, 1{,}737 contained a first improvement and 1{,}191 a second. Among rankings with a second witness, its median position was ten and the
-median wait after the first was six tests.
-By test four, 1{,}141 rankings had improved once or more and 319 at least twice.
+ranking to outperform the first witness. Of 2{,}100 held-out rankings,
+1{,}737 contained a first improvement and 1{,}191 a second. Among rankings
+with a second witness, its median position was ten and the median wait
+after the first was six tests. By test four, 1{,}141 rankings had improved
+once or more and 319 at least twice.
 
 \end{document}

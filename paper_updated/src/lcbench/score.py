@@ -3,9 +3,8 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import r2_score
 
-from experiments.audits.common import SEEDS, ranked_order, stable_seed
-from paper_updated.src.model_selection import DRAWS, LABELS, TOP_K, calibrated_budget, score, witness_rank
-from paper_updated.src.selection_controls import matched_outcomes
+from experiments.audits.common import SEEDS, ranked_order
+from paper_updated.src.model_selection import TOP_K, calibrated_budget, score, witness_rank
 from .data import DATA, CACHE, OUTPUT
 from .fit import MODELS, partition
 
@@ -26,13 +25,6 @@ def calibrate(y, first_orders):
         width = min(2 * width, first_orders.shape[1])
 
 
-def accuracy_rule(y, predictions, indices, best):
-    # R² and negative MSE rank models identically for a shared nonconstant target.
-    errors = np.square(predictions[indices, :-1] - y[indices, None]).mean(axis=-2)
-    winners = errors == errors.min(axis=-1, keepdims=True)
-    return ((winners @ best) / winners.sum(axis=-1)).mean()
-
-
 def split_record(task, task_id, seed, ids, y, p):
     _, val, first, second = partition(task_id, seed, len(ids))
     first_orders = np.stack([ranked_order(col, first, ids) for col in p.T])
@@ -50,30 +42,14 @@ def split_record(task, task_id, seed, ids, y, p):
                            top1=values[0], best=values[:budget].max() if budget else np.nan))
     if budget is not None:
         best = deployed[:-1, :budget].max(axis=1)
-        rng = np.random.default_rng(stable_seed("lcbench-labels", task_id, seed))
-        draws = np.stack([rng.choice(val, LABELS, replace=False) for _ in range(DRAWS)])
         selected = [score(v, budget) for v in measured]
         incumbent = max(selected[:-1])
         winners = [s == incumbent for s in selected[:-1]]
         switch = selected[-1] > incumbent
         record.update(protocol=best[winners].mean(), selected="|".join(np.array(MODELS)[winners]),
-                      by_batch_r2=accuracy_rule(y,p,batch,best), by_full_r2=accuracy_rule(y,p,val,best),
-                      by_16_r2=accuracy_rule(y,p,draws,best), random=best.mean(), oracle=best.max(),
                       ensemble=deployed[-1, :budget].max(), switch=switch)
         record["screen"] = record["ensemble"] if switch else record["protocol"]
-    return record, audits, measured[:-1], deployed[:-1]
-
-
-def budget_curve(measured, deployed, limit):
-    ranks = np.array([witness_rank(v) or np.inf for v in deployed])
-    rows = []
-    for b in range(1, limit + 1):
-        scores = [score(v, b) for v in measured]
-        best = max(scores)
-        selected = [s == best for s in scores]
-        value = deployed[selected, :b].max(axis=1).mean()
-        rows.append(dict(b=b, outcome=value, witness_found=np.mean(ranks <= b)))
-    return rows
+    return record, audits
 
 
 def evaluate_task(task, frame):
@@ -86,50 +62,24 @@ def evaluate_task(task, frame):
         predictions = f["predictions"]
     if predictions.shape != (len(SEEDS), len(y), len(MODELS)+1) or not np.isfinite(predictions).all():
         raise ValueError(f"Invalid predictions for {task}")
-    records, audits, curves = [], [], []
-    outcomes = {}
-    for seed, p in zip(SEEDS, predictions):
-        row, details, measured, deployed = split_record(task, task_id, seed, ids, y, p)
+    records, audits = [], []
+    for seed, p in zip(SEEDS, predictions, strict=True):
+        row, details = split_record(task, task_id, seed, ids, y, p)
         records.append(row)
         audits.extend(details)
-        if row["decision"]:
-            outcomes[seed] = (measured, deployed)
-    results = pd.DataFrame(records)
-    if not outcomes:
-        return results, audits, curves
-    limit = max(4, int(results.budget.max()))
-    for seed, (measured, deployed) in outcomes.items():
-        for row in budget_curve(measured, deployed, limit):
-            curves.append(dict(task=task, seed=seed, **row))
-    surface = pd.DataFrame(curves)
-    decisions = results.loc[results.decision, ["seed", "budget", "protocol"]].set_index("seed")
-    decisions["budget"] = decisions.budget.astype(int)
-    for metric, prefix in [("outcome",""), ("witness_found","recall_")]:
-        fixed = surface.pivot(index="seed",columns="b",values=metric).add_prefix("fixed_")
-        valid = decisions.join(fixed)
-        assigned = [valid.at[s, f"fixed_{b}"] for s, b in valid.budget.items()]
-        if not prefix:
-            np.testing.assert_allclose(assigned, valid.protocol)
-        else:
-            results.loc[results.decision, "recall"] = assigned
-        matched = matched_outcomes(valid)
-        for col in ("even", "shuffled", "fixed_3", "fixed_4"):
-            results[prefix + col] = results.seed.map(matched[col])
-    return results, audits, curves
+    return records, audits
 
 
 def main():
     frame = pd.read_parquet(DATA)
-    records, audits, curves = [], [], []
+    records, audits = [], []
     for task, group in frame.groupby("task"):
-        result, details, table = evaluate_task(task, group.sort_values("config"))
-        records.append(result)
+        rows, details = evaluate_task(task, group.sort_values("config"))
+        records.extend(rows)
         audits.extend(details)
-        curves.extend(table)
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    pd.concat(records,ignore_index=True).to_csv(OUTPUT / "splits.csv", index=False)
+    pd.DataFrame(records).to_csv(OUTPUT / "splits.csv", index=False)
     pd.DataFrame(audits).to_csv(OUTPUT / "audits.csv", index=False)
-    pd.DataFrame(curves).to_csv(OUTPUT / "curves.csv", index=False)
 
 
 if __name__ == "__main__":

@@ -49,17 +49,8 @@ __pycache__/
 # Keep editorial drafts and local verification archives private
 /_archive/
 /notes/*
-!/notes/exploratory/
-!/notes/reproduction/
-/notes/reproduction/*
-!/notes/reproduction/checks/
-!/notes/reproduction/tables/
-/notes/reproduction/checks/*
-!/notes/reproduction/checks/cost_check.py
-!/notes/reproduction/checks/verify_lcbench.py
-!/notes/reproduction/checks/verify_measurements.py
-/notes/reproduction/tables/*
-!/notes/reproduction/tables/audit_counts.csv
+!/notes/calisol.md
+!/notes/lcbench.md
 
 # Local configuration
 CLAUDE.md

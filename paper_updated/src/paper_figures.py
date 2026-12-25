@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.colors import to_rgb
 from matplotlib.lines import Line2D
-from matplotlib.ticker import LogLocator, NullLocator
+from matplotlib.ticker import NullLocator
 
 from paper_updated.src import origin_style as osty
 
@@ -133,46 +133,52 @@ def selection_cases(frame):
     return pd.DataFrame(rows)
 
 
-def gain_share(cases):
-    mean = cases[["protocol", "r2_16", "r2_all", "best", "average"]].mean()
-    return (mean[RULES] - mean.average) / (mean.best - mean.average)
-
-
 RULES = ["protocol", "r2_16", "r2_all"]
+
+
+def gain_statistics(cases, rng):
+    """Resample whole splits so the four comparisons within a split stay paired."""
+    by_split = cases.groupby("seed")[[*RULES, "best", "average"]].mean().to_numpy()
+    gains = by_split[:, :-1] - by_split[:, -1:]
+    n = len(gains)
+    # Each row gives the multiplicity of each split in a bootstrap sample.
+    draws = rng.multinomial(n, np.full(n, 1 / n), size=100_000) @ gains
+    if (draws[:, -1] <= 0).any():
+        raise ValueError("No gain over random choice in a bootstrap sample.")
+    total = gains.sum(axis=0)
+    share = total[:-1] / total[-1]
+    se = (draws[:, :-1] / draws[:, -1:]).std(axis=0, ddof=1)
+    return share, se
 
 
 def model_selection():
     cases = selection_cases(pd.read_csv(DATA / "model_selection.csv", keep_default_na=False))
-    rng = np.random.default_rng(0)
+    rng = np.random.default_rng(253)
     names = ["tf_bind_8", "trpb", "gb1"]
-    rules = {"protocol": ("protocol, at most 16 measurements", "#C00000"),
-             "r2_16": ("highest $R^2$, 16 labels", "#D9D9D9"),
-             "r2_all": ("highest $R^2$, all labels (620\u20132,048)", "#7F7F7F")}
+    styles = [("Witness rank protocol", "#A52824", "o"),
+              ("$R^2$ on 16 examples", "#555555", "s"),
+              ("$R^2$ on all validation examples", "#225C92", "^")]
     fig, axes = plt.subplots(1, 2, figsize=(12.0, 4.6), sharey=True, gridspec_kw={"wspace": 0.06})
     for ax, (study, title) in zip(axes, [("existing", "Choosing among four models"),
                                          ("newcomer", "Screening a new model")]):
+        ax.axhline(0, color="#555555", lw=1.1)
+        ax.axhline(100, color="#555555", ls="--", lw=1.1)
         for i, name in enumerate(names):
             part = cases[cases.study.eq(study) & cases.landscape.eq(name)]
-            seeds = part.seed.unique()
-            boot = pd.DataFrame([gain_share(pd.concat([part[part.seed.eq(s)] for s in rng.choice(seeds, len(seeds))]))
-                                 for _ in range(1000)])
-            share = gain_share(part)
-            for j, rule in enumerate(RULES):
-                ax.bar(i + (j - 1) * 0.26, share[rule], 0.26, yerr=boot[rule].std(), color=rules[rule][1],
-                       edgecolor="black", lw=1.0, capsize=3, error_kw={"lw": 1.2})
-        ax.axhline(0, color="black", lw=1.0)
-        ax.axhline(1, color="black", ls="--", lw=1.2)
+            share, se = gain_statistics(part, rng)
+            for j, (label, color, marker) in enumerate(styles):
+                ax.errorbar(i + (j - 1) * 0.22, 100 * share[j], yerr=100 * se[j],
+                            fmt=marker, ms=8, color=color, mec=color, elinewidth=1.9,
+                            capsize=4, capthick=1.6, label=label if i == 0 else None)
         ax.set_xticks(range(len(names)), [LABEL[n] for n in names])
         ax.xaxis.set_minor_locator(NullLocator())
-        ax.set_xlim(-0.6, len(names) - 0.4)
+        ax.set_xlim(-0.5, len(names) - 0.5)
         ax.set_title(title, fontsize=16)
-    axes[0].set_ylim(-0.55, 1.25)
-    axes[0].set_ylabel("Share of best-model gain")
-    axes[1].text(2.55, 1.04, "best of four shortlists", ha="right", va="bottom", fontsize=13)
-    axes[1].text(2.55, -0.04, "random selection", ha="right", va="top", fontsize=13)
-    handles = [plt.Rectangle((0, 0), 1, 1, fc=c, ec="black", label=l) for l, c in rules.values()]
-    fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, -0.01), ncols=3, columnspacing=1.6)
-    fig.subplots_adjust(bottom=0.22)
+    axes[0].set_ylim(-55, 110)
+    axes[0].set_yticks([-50, -25, 0, 25, 50, 75, 100])
+    axes[0].set_ylabel("Available gain recovered (%)")
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncols=3)
+    fig.subplots_adjust(bottom=0.24)
     osty.panel_labels(axes)
     save(fig, "fig3_model_selection")
 
@@ -246,23 +252,22 @@ def published_methods():
 
 
 def scaling():
-    constructed = pd.read_csv(DATA / "figA_scaling_rank_constructed.csv")
-    pooled = pd.read_csv(DATA / "figA_scaling_rank_measured.csv")
-    conditions = {"fixed_rank_8": ("fixed rank 8", "#1F77B4", "o"), "sqrt_rank": ("rank $\\sqrt{N}$", "#FF7F0E", "s"),
-                  "one_percent": ("rank $0.01N$", "#9467BD", "^"), "half_pool": ("rank $N/2$", "#D62728", "D")}
-    fig, ax = plt.subplots(figsize=(8.0, 5.0))
-    for condition, (label, color, marker) in conditions.items():
-        part = constructed[constructed.condition.eq(condition)]
-        ax.plot(part.candidate_count, part.median_R, marker=marker, color=color, lw=2.0, label=label)
-    v = pooled.rank_median.to_numpy()
-    ax.errorbar(pooled.candidate_count, v, yerr=[v - pooled.rank_low, pooled.rank_high - v], color=GREY,
-                marker="s", markerfacecolor="white", markeredgecolor=GREY, ls="--", lw=1.5, capsize=3,
-                label="measured pools")
-    ax.set(xscale="log", yscale="log", xlim=(700, 7e6), xlabel="Candidate-pool size $N$",
-           ylabel="Median witness rank $R$")
-    for axis in (ax.xaxis, ax.yaxis):
-        axis.set_minor_locator(LogLocator(subs="auto", numticks=20))
-    ax.legend(loc="upper left")
+    rows = pd.read_csv(DATA / "figA_scaling_rank_measured.csv")
+    fig, axes = plt.subplots(1, 3, figsize=(12, 4.7), sharey=True,
+                             gridspec_kw={"width_ratios": [4, 5, 5], "wspace": 0.12})
+    for ax, name in zip(axes, ["tf_bind_8", "trpb", "gb1"], strict=True):
+        ranks = rows[rows.dataset.eq(name)].pivot(index="selection_size", columns="model", values="median_R")
+        x = np.arange(len(ranks))
+        for j, (model, (label, color, marker)) in enumerate(MODELS.items()):
+            ax.plot(x + 0.19 * (j - 1.5), ranks[model], ls="none", marker=marker,
+                    color=color, ms=7.5, label=label)
+        ax.set_xticks(x, [f"{n:,}" for n in ranks.index], rotation=35, ha="right", rotation_mode="anchor")
+        ax.xaxis.set_minor_locator(NullLocator())
+        ax.set(xlim=(-0.55, len(x) - 0.45), ylim=(1.55, 6.45), yticks=range(2, 7), title=LABEL[name])
+    axes[0].set_ylabel("Median witness rank $R$")
+    axes[1].set_xlabel("Pool size $N$")
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncols=4)
+    fig.subplots_adjust(bottom=0.39)
     save(fig, "figA_scaling_rank")
 
 

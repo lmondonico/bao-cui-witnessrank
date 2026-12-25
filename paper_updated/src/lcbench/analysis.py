@@ -1,4 +1,4 @@
-"""Replay saved LCBench predictions. From the project root, run .venv/bin/python -m notes.exploratory.lcbench."""
+"""Check the random-order reference and shared configurations in the network study."""
 import numpy as np
 import pandas as pd
 
@@ -65,10 +65,3 @@ if __name__ == "__main__":
     print(pd.crosstab(leaders.change, leaders.common_best))
     print("All eligible splits by shortlist outcome and switch recommendation")
     print(pd.crosstab(decisions.change, decisions.switch))
-    # Redistribution changes which split receives each length, preserving the task total.
-    splits = pd.read_csv(OUTPUT / "splits.csv").query("decision")
-    tasks = splits.groupby("task")[["protocol", "shuffled", "recall", "recall_shuffled", "recall_even"]].mean()
-    for metric, baseline in (("protocol", "shuffled"), ("recall", "recall_shuffled"), ("recall", "recall_even")):
-        scale = 100 if metric == "recall" else 1
-        delta = scale * (tasks[metric] - tasks[baseline])
-        print(metric, "minus", baseline, "in percentage points, 95% interval", np.round(task_interval(delta), 3))
