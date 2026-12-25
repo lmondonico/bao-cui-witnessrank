@@ -496,14 +496,14 @@ on the incumbent's best calibration score. Switching increased the best
 held-out score from 1.672 to 2.007.
 
 \FloatBarrier
-In TrpB split 11, the conservative model matched the best calibration score
-of pairwise ridge and exceeded its second-best score, yet switching reduced
-held-out fitness from 1.000 to 0.675. Across 120 protein comparisons, nine of
-the 18 recommended switches improved the outcome. Screening and always retaining
-the incumbent each gave 86 correct decisions when ties favored the incumbent.
-On DNA the corresponding counts were 34 and 39 out of 60. Appendices~\ref{sec:relative}
-and~\ref{app:dna} compare the size of these gains across datasets and examine
-the DNA results in detail.
+In TrpB split 11, the conservative model matched pairwise ridge's best
+calibration score and exceeded its second-best score, yet achieved lower
+held-out fitness (0.675 versus 1.000). In 120 protein comparisons, the
+protocol chose the new model 18 times, nine of which yielded a better
+sequence. Screening and always keeping the incumbent each gave 86 correct
+decisions when ties favored the incumbent. On DNA the counts were 34 and
+39 out of 60. Appendices~\ref{sec:relative} and~\ref{app:dna} compare gains
+across datasets and examine the DNA results.
 
 To evaluate a new model with consistently higher predictive accuracy, we
 combined the four models into an ensemble (Appendix~\ref{sec:controls}).
@@ -643,30 +643,31 @@ TabICLv2 gave higher mean accuracy than switching only when it won on the batch.
 \label{sec:discussion}
 \label{sec:conclusion}
 
-The consequences of switching models depend on how many recommendations
-can be tested. In the electrolyte study, a laboratory running a single
-test would have chosen the most conductive formulation with the incumbent
-and the least conductive one with the more accurate model. With three
-tests, either model would have identified the two most conductive
-formulations (Table~\ref{tab:screening}).
+An early witness can expose a poor first choice even when the model's
+shortlist contains the best candidate in the pool. In the electrolyte
+study, a single test would have yielded the most conductive formulation
+with the incumbent and the least conductive one with the more accurate
+model. With three tests, both models would have identified the two most
+conductive formulations (Table~\ref{tab:screening}).
 
-Pool size alone gave little indication of how many tests it would take
-to improve on a model's first choice. Across protein and DNA pools
-ranging from 1{,}000 to more than 150{,}000 candidates, median finite
-witness ranks stayed between two and six (Appendix~\ref{app:scaling}).
-When the budget is flexible, our protocol uses witness ranks on a measured
-batch to set a common shortlist length. The measured outcomes on those
-shortlists determine which model to select.
+This distinction explains why we use witness rank to set a common
+shortlist length and measured outcomes to choose a model. Even as the
+protein and DNA pools grew from 1{,}000 to more than 150{,}000 candidates,
+median finite witness ranks stayed between two and six
+(Appendix~\ref{app:scaling}). In network search, the incumbent's shortlist
+often included the best configuration in the pool. In those cases even
+a perfect predictor could only match the incumbent's best result
+(Appendix~\ref{app:configs}).
 
-In network search, the full record of training runs let us verify that
-the incumbent's shortlist often already contained the best configuration
-in the pool (Appendix~\ref{app:configs}). A laboratory with measurements
-only for the calibration batch cannot tell whether a better candidate
-lies outside it. In the sequence study, adding a new model's leading
-candidates to the batch led to three switches that improved the held-out
-score (Appendix~\ref{sec:replacement}). We therefore recommend using
-existing measurements for an initial comparison and reserving further
-tests for the new model's top candidates outside the batch.
+A batch chosen by existing models can omit a new model's strongest
+recommendations. In all nine additional sequence comparisons, the protocol
+retained the incumbent on the original batch. After we added the
+new model's leading candidates, the protocol selected it four times.
+The new model found a better held-out sequence in three of those cases
+and matched the incumbent in the fourth (Appendix~\ref{sec:replacement}).
+We therefore recommend using existing measurements for an initial
+comparison and reserving
+further tests for the new model's highest-ranked candidates outside the batch.
 
 \section*{Code and data availability}
 The repository at \url{https://github.com/lmondonico/bao-cui-witnessrank}
@@ -1353,13 +1354,13 @@ higher mean fitness than selection by $R^2$ on 16 examples (0.778 versus
 We treated each of the four model families in turn as a new release, giving
 60 comparisons per dataset across 15 splits. The other three models supplied
 7 to 12 distinct sequences for calibration and set a budget of two to five tests.
-We used the same batch to decide whether to switch to the new model.
+We used the same batch to decide whether to replace the incumbent.
 Table~\ref{tab:switches} compares this screening rule with always keeping
 the incumbent.
 
 \begin{table}[H]
 \caption{\textbf{Screening a new model at the incumbent's testing budget.}
-We count a switch as correct when the new model improves the best held-out
+Selecting the new model is correct when it improves the best held-out
 score. Keeping the incumbent is correct when the new model ties or falls short.}
 \label{tab:switches}
 \centering
@@ -1369,10 +1370,10 @@ score. Keeping the incumbent is correct when the new model ties or falls short.}
 \toprule
 Outcome & TF-Bind-8 & TrpB & GB1 \\
 \midrule
-\multicolumn{4}{@{}l}{\textbf{Switches across 60 comparisons}} \\
-Cases where switching would improve the score & 21 & 17 & 17 \\
-Switches recommended by the protocol & 11 & 7 & 11 \\
-Recommended switches that improved the score & 3 & 4 & 5 \\
+\multicolumn{4}{@{}l}{\textbf{New model versus incumbent (60 comparisons)}} \\
+New model found a better sequence & 21 & 17 & 17 \\
+Protocol selected the new model & 11 & 7 & 11 \\
+\quad Of these, the new model found a better sequence & 3 & 4 & 5 \\
 \midrule
 \multicolumn{4}{@{}l}{\textbf{Correct decisions (out of 60)}} \\
 Screen the new model & 34 & 44 & 42 \\
@@ -1386,19 +1387,19 @@ Always keep the incumbent & 0.965 & 0.746 & 1.890 \\
 \end{table}
 
 Across the three datasets, screening identified 12 of the 55 cases in which
-switching would have improved the outcome. Keeping the incumbent gave a
+the new model found a better sequence. Keeping the incumbent gave a
 higher mean score on all three datasets. On TrpB, screening led to one more
-correct decision, but the losses from three switches outweighed the gains
-from the other four.
+correct decision, but the losses in three cases outweighed the gains
+in four others.
 
 \paragraph{Coverage of a new model's recommendations.}
 We evaluated RaM-ListNet trained under the full schedule in Appendix~\ref{app:published}
 as a fifth model on the three splits per dataset shared with the four-model study.
 On held-out sequences it improved on the incumbent in seven cases, matched it in
-one and scored lower in one. The original batches led to no switches.
-We then added RaM-ListNet's top four recommendations from the calibration half to
-each batch while keeping the incumbent and budget fixed. Of the four resulting
-switches, three improved the held-out score and one left it unchanged.
+one and scored lower in one. To test whether the batch covered RaM-ListNet's
+recommendations, we added its top four sequences from the calibration half to
+each batch while keeping the incumbent and budget fixed. The expanded batches
+identified three of the seven improvements missed by the original batches.
 Table~\ref{tab:switches} excludes these nine additional comparisons.
 
 \subsection{Gains from model selection across datasets}
@@ -1478,11 +1479,11 @@ Measure & TF-Bind-8 & TrpB & GB1 \\
 Highest individual $R^2$ & 0.571 & 0.394 & 0.534 \\
 Ensemble $R^2$ & 0.598 & 0.499 & 0.637 \\
 \midrule
-\multicolumn{4}{@{}l}{\textbf{Switching from the incumbent to the ensemble (15 splits)}} \\
-Splits where switching would improve the score & 5 & 6 & 3 \\
-Switches recommended by the protocol & 3 & 3 & 1 \\
-Recommended switches that improved the score & 2 & 2 & 1 \\
-Mean best score if always switching & 0.972 & 0.724 & 1.811 \\
+\multicolumn{4}{@{}l}{\textbf{Ensemble versus incumbent (15 splits)}} \\
+Ensemble found a better sequence & 5 & 6 & 3 \\
+Protocol selected the ensemble & 3 & 3 & 1 \\
+\quad Of these, the ensemble found a better sequence & 2 & 2 & 1 \\
+Mean best score when always using the ensemble & 0.972 & 0.724 & 1.811 \\
 Mean best score after screening & 0.963 & 0.756 & 1.922 \\
 \bottomrule
 \end{tabular*}
@@ -1502,10 +1503,12 @@ fixes salt concentration and temperature. We checked how the training fold and a
 overlap with the benchmark affected the rankings under these conditions.
 
 \paragraph{Common training and test data.}
-For all eight models in Section~\ref{sec:wetlab}, the CALiSol-23
-benchmark~\citep{deblasio2024calisol} excludes a separate panel
-of LiBF$_4$ in PC or PC:DEC, LiPF$_6$ in PC and LiTFSI in 1,2-dimethoxyethane
-(DME). None of these formulations appeared in the calibration batch.
+For all eight models in Section~\ref{sec:wetlab}, we used the subset of
+CALiSol-23~\citep{deblasio2024calisol} defined in the PerForm
+study~\citep{mondonico2026predicting}. That study set aside four
+salt--solvent systems before splitting the data, namely LiBF$_4$ in PC
+or PC:DEC, LiPF$_6$ in PC and LiTFSI in 1,2-dimethoxyethane (DME).
+None of these systems appeared in the calibration batch.
 
 Of the 10{,}280 benchmark measurements, we used 9{,}252 for fivefold
 cross-validation and 1{,}028 for testing. All 95 combinations of salt and
@@ -1639,11 +1642,12 @@ as a 15\,mS\,cm$^{-1}$ reference. A BioLogic VSP potentiostat measured resistanc
 at 500\,kHz. We calculated conductivity as $\sigma=k/R_{\mathrm{el}}$.
 
 \paragraph{Published checkpoints as new models.}
-To assess two models trained on different data splits, we kept the original batch and
-budget fixed and screened the published GeoMix~\citep{li2025geometric} and
-SMI-TED-IC~\citep{zohair2025chemical} checkpoints, which achieved $R^2=0.97$ and $0.94$
-on their own CALiSol-23 splits.
-The authors fine-tuned SMI-TED-IC on literature data including CALiSol-23.
+We evaluated the published GeoMix~\citep{li2025geometric} and
+SMI-TED-IC~\citep{zohair2025chemical} checkpoints on their respective
+CALiSol-23 test splits and obtained $R^2$ values of 0.97 and 0.94 for
+$\log_{10}$ conductivity. The authors of SMI-TED-IC fine-tuned their model
+on literature data including CALiSol-23. We then compared both checkpoints
+on the original laboratory batch at the same budget.
 With three tests, the best conductivities on the two shortlists were 4.72 and
 4.37\,mS\,cm$^{-1}$, respectively (Figure~\ref{fig:published}, Table~\ref{tab:wetlab-published}).
 Both fell short of the incumbent's 5.91\,mS\,cm$^{-1}$ (Table~\ref{tab:screening}).
@@ -1762,11 +1766,12 @@ configuration only if the same configuration attained the highest
 accuracy on the new shortlist and on every tied incumbent's shortlist.
 
 \begin{table}[H]
-\caption{\textbf{Decisions to switch predictors in neural network search.}
+\caption{\textbf{Selection of a new predictor in neural network search.}
 Both predictors faced the same incumbent on each of 491 eligible splits.
 The first row counts all opportunities for improvement. The next four
-rows describe the switches recommended on the calibration batch.
-The last two rows compare each switching rule with keeping the incumbent,
+rows show how often the protocol selected the new predictor and how
+its best network compared with the incumbent's.
+The last two rows compare each rule with keeping the incumbent,
 averaging accuracy changes over splits within each task and then over 35 tasks.}
 \label{tab:network-screen}
 \centering
@@ -1776,14 +1781,14 @@ averaging accuracy changes over splits within each task and then over 35 tasks.}
 \toprule
 Measure & Ensemble & TabICLv2 \\
 \midrule
-Splits where switching would improve accuracy & 97 & 216 \\
-Switches recommended by the protocol & 27 & 153 \\
-Recommended switches that improved accuracy & 6 & 69 \\
-Recommended switches that left accuracy unchanged & 16 & 69 \\
-Recommended switches that reduced accuracy & 5 & 15 \\
+New predictor found a more accurate network & 97 & 216 \\
+Protocol selected the new predictor & 27 & 153 \\
+\quad Higher accuracy than the incumbent & 6 & 69 \\
+\quad Same accuracy as the incumbent & 16 & 69 \\
+\quad Lower accuracy than the incumbent & 5 & 15 \\
 \midrule
 \multicolumn{3}{@{}l}{\textbf{Mean change in accuracy (percentage points)}} \\
-Switch when the new predictor wins on the batch & $-0.025$ & $+0.100$ \\
+Use the predictor selected on the batch & $-0.025$ & $+0.100$ \\
 Always use the new predictor & $-0.134$ & $+0.363$ \\
 \bottomrule
 \end{tabular*}
