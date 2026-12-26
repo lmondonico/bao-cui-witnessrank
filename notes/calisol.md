@@ -1,6 +1,6 @@
 # Reproducing the electrolyte results
 
-The eight models predict ionic conductivity. Table 16 reports how accurately they predict log conductivity for 1,028 held-out CALiSol-23 records. The laboratory study compares how they rank [nine measured formulations](../paper_updated/data/calisol/lab_inputs.csv). PerForm’s R² of 0.986 on the benchmark is distinct from its performance on those nine formulations.
+The eight models predict ionic conductivity. Table 15 reports how accurately they predict log conductivity for 1,028 held-out CALiSol-23 records. The laboratory study compares how they rank [nine measured formulations](../paper_updated/data/calisol/lab_inputs.csv). PerForm’s R² of 0.986 on the benchmark is distinct from its performance on those nine formulations.
 
 ## Check the paper
 
@@ -13,7 +13,7 @@ python -m paper_updated.tests.verify_measurements
 
 The first command checks the splits, then recomputes the test scores from all 40 sets of [predictions](../paper_updated/data/calisol/test_predictions.csv). It checks the mean prediction for each test ID against the values used for the parity plots. The second checks the table entries and rebuilds the lab summaries from the 360 individual predictions. These checks need no network access. The original eight training pipelines and their weights are outside this repository.
 
-The common test set is fixed across folds. For each model, average the five predictions of log10 conductivity in mS/cm for each test record, then compute R² over the 1,028 records. Table 16 also reports the mean and sample standard deviation of five individual fold scores. For the laboratory comparison, convert each prediction to mS/cm before averaging across folds. Each measured value enters the comparison once.
+The common test set is fixed across folds. For each model, average the five predictions of log10 conductivity in mS/cm for each test record, then compute R² over the 1,028 records. Table 15 also reports the mean and sample standard deviation of five individual fold scores. For the laboratory comparison, convert each prediction to mS/cm before averaging across folds. Each measured value enters the comparison once.
 
 ## Trace the data
 

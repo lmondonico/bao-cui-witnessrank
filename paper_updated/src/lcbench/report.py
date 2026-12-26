@@ -16,7 +16,7 @@ def task_interval(delta):
 
 
 def predictor_tables(splits, audits, tabicl):
-    """Use all splits for R², conditional leads for Figure 4 and all decisions for Table 20."""
+    """Use all splits for R², conditional leads for Figure 4 and all decisions for Table 19."""
     index = ["task", "seed"]
     old = splits.set_index(index).sort_index()
     new = tabicl.set_index(index).sort_index()
@@ -66,7 +66,7 @@ def main():
     print(r2.agg(["mean", "median"]).T.round(6))
     print("Figure 4. Shortlist outcomes when the predictor led the original four in R²")
     print(outcomes)
-    print(f"Table 20. Decisions on {splits.decision.sum()} eligible splits (pp = percentage points)")
+    print(f"Table 19. Decisions on {splits.decision.sum()} eligible splits (pp = percentage points)")
     print(decisions.to_string(float_format=lambda x: f'{x:.0f}' if x.is_integer() else f'{x:+.3f}'))
     if args.export:
         args.export.mkdir(parents=True, exist_ok=False)

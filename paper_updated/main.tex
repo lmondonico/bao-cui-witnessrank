@@ -51,8 +51,9 @@
 \newcommand{\wrankd}{R_{\Delta}}
 \newcommand{\ci}[2]{[#1,\,#2]}
 
-\title{Hard to Find, Easy to Fool:\\
-Witness Rank for Budgeted Model Selection}
+\title{Witness Rank for Budgeted Model Selection}
+\hypersetup{pdftitle={Witness Rank for Budgeted Model Selection},
+  pdfauthor={Luca Mondonico, Albert Luo, Yi Cui, Zhenan Bao}}
 
 % The final workshop options display this author block.
 \author{%
@@ -833,48 +834,18 @@ Correction using a known bias bound & valid & 0.482 & 0.520 \\
 \end{table}
 
 \FloatBarrier
-\subsection{Bounding witness prevalence by random sampling}
+\subsection{Bounding the fraction of witnesses in the pool}
 \label{app:residual}
 
-If the shortlist yields no witness, an independent random sample can help
-distinguish a pool with few witnesses from a poor testing order. Draw $q$
-candidates uniformly without replacement from the full pool. For any proposed
-number of witnesses in the pool, the hypergeometric distribution gives the
-probability of observing at most the count found in this sample. The largest
-witness fraction for which that probability exceeds 0.05 gives a one-sided
-95\% upper confidence bound~\citep{wright1991exact}. This calculation assumes
-exact measurements and requires no estimate of the model's accuracy.
-
-For the coverage analysis at $\Delta=0$, we excluded the 30 optimizer audits and combined
-the 200 proxy audits with 165 additional fits. The resulting 365 audits comprised 50 on
-avGFP and 105 on each other landscape.
-Coverage met or exceeded the nominal level, but the bounds were loose
-when witnesses were rare. On GB1 the mean upper bound fell from 0.189 with
-16 draws to 0.065 with 64, compared with a measured fraction of 0.013 (Table~\ref{tab:residual}).
-
-\begin{table}[htbp]
-\caption{\textbf{Random sampling bounds the fraction of candidates that improve on the nomination.}
-Each row compares the measured prevalence with the mean upper bound at two
-sample sizes. Coverage is the percentage of random samples for which the
-95\% bound was at least the true fraction of witnesses at zero margin.}
-\label{tab:residual}
-\centering
-\small
-\begin{tabular}{lrrrcc}
-\toprule
- & & \multicolumn{2}{c}{Mean upper bound} & \multicolumn{2}{c}{Coverage (\%)} \\
-\cmidrule(lr){3-4}\cmidrule(lr){5-6}
-Dataset & \colhead{Mean witness}{fraction} & 16 draws & 64 draws & 16 draws & 64 draws \\
-\midrule
-avGFP     & 0.141 & 0.338 & 0.218 & 99.16 & 97.45 \\
-GB1       & 0.013 & 0.189 & 0.065 & 99.95 & 99.88 \\
-TF-Bind-8 & 0.021 & 0.200 & 0.075 & 99.95 & 99.61 \\
-TrpB      & 0.076 & 0.249 & 0.130 & 99.62 & 99.46 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-
+A shortlist can miss every witness because few candidates improve on the first
+choice or because the model ranks them too low. With exact measurements, we
+can bound the fraction of witnesses by drawing a separate sample uniformly
+without replacement from the full pool. The witness count follows a hypergeometric
+distribution, which gives a one-sided 95\% upper confidence bound on this
+fraction~\citep{wright1991exact}. To see how informative the bound is, we drew
+200 samples of each size for each of 105 GB1 audits at zero margin. The mean
+upper bound fell from 18.9\% with 16 draws to 6.5\% with 64 draws, still well
+above the mean witness fraction of 1.3\%.
 
 \section{Sequence datasets and models}
 \label{app:protocol}
@@ -992,7 +963,7 @@ On GB1, the low median concealed two late witnesses. The smallest tested
 budget that revealed a witness on all five splits was 256 for the conservative
 model and 16 for the ranking model.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.95\linewidth]{figures/figA_published_methods.pdf}
   \caption{\textbf{Eight tests revealed a witness in 24 of the 30 rankings.}

@@ -1,10 +1,12 @@
-"""Check the table headings, counts and displayed precision against the saved measurements."""
+"""Check reported measurements and sampling bounds against the saved counts."""
+from bisect import bisect_right
 import json
 from pathlib import Path
 import re
 
 import numpy as np
 import pandas as pd
+from scipy.stats import hypergeom
 
 from paper_updated.src.electrolyte_figures import MODELS, first_witness
 
@@ -60,6 +62,29 @@ def check_noise():
     print("Table 4 agrees with the simulation counts for all six settings.")
 
 
+def check_sampling():
+    counts = pd.read_csv(data / "gb1_sampling.csv")
+    assert counts.audit.nunique() == 105 and counts.pool.nunique() == 1
+    assert counts.groupby("audit").witnesses.nunique().eq(1).all()
+    pool = int(counts.pool.iloc[0])
+    paragraph = " ".join(tex.split(r"\label{app:residual}")[1].split(r"\section{")[0].split())
+    fraction = counts.drop_duplicates("audit").witnesses.mean() / pool
+    assert f"{100*fraction:.1f}\\%" in paragraph
+    for draws in (16, 64):
+        rows = counts[counts.draws == draws]
+        assert rows.audit.nunique() == 105 and rows.groupby("audit").samples.sum().eq(200).all()
+        # Invert the one-sided test for the number of witnesses in the pool.
+        frequencies = rows.groupby("observed").samples.sum()
+        bounds = []
+        for k in frequencies.index:
+            first_excluded = bisect_right(range(pool + 1), 0.95,
+                                          key=lambda w: hypergeom.sf(k, pool, w, draws))
+            bounds.append((first_excluded - 1) / pool)
+        mean = np.average(bounds, weights=frequencies)
+        assert f"{100*mean:.1f}\\% with {draws} draws" in paragraph
+    print("Appendix A.3 agrees with the random samples from 105 GB1 audits.")
+
+
 def check_campaigns():
     counts = pd.read_csv(data / "campaign_counts.csv")
     assert not counts.duplicated(["landscape", "policy", "T", "b"]).any()
@@ -78,7 +103,7 @@ def check_campaigns():
     assert set(refits.B) == {8, 16, 32, 64}
     assert refits.groupby("B").comparisons.sum().eq(365).all()
     assert f"{refits.worse.sum()} of {refits.comparisons.sum():,} cases" in tex.replace("{,}", ",")
-    print("Table 11 and the separate refit comparison agree with the counts by dataset and budget.")
+    print("Table 10 and the separate refit comparison agree with the counts by dataset and budget.")
 
 
 def check_lab():
@@ -147,11 +172,12 @@ def check_lab():
             assert values[2*i] == f"{published.loc[solvent,key]:.2f}"
             assert int(values[2*i+1]) == ordered.index.get_loc(solvent) + 1
         assert rows[-1][2*i+2] == rank(ordered.measured)
-    print("Tables 3 and 16–19 agree with the electrolyte measurements, metrics and rankings.")
+    print("Tables 3 and 15–18 agree with the electrolyte measurements, metrics and rankings.")
 
 
 if __name__ == "__main__":
     check_audits()
     check_noise()
+    check_sampling()
     check_campaigns()
     check_lab()

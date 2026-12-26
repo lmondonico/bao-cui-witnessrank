@@ -8,11 +8,11 @@ For each of the four original predictors, we held its first choice fixed and com
 
 Appendix H counts any strict gain in accuracy. The [successive witness ranks](../paper_updated/data/lcbench/records.csv) use the same order throughout. The first witness beats the initial choice and the second beats the first witness. Subtracting the two ranks on the 1,191 rankings with both gives a median of six additional tests.
 
-## Reading Figure 4b and Table 20
+## Reading Figure 4b and Table 19
 
 Figure 4b includes only splits where the new predictor led all four original models in held-out R². The ensemble and TabICLv2 met this condition on 218 and 438 splits, respectively. The two shortlists contained a common best configuration in 119 of the ensemble’s 130 ties and 166 of TabICLv2’s 191 ties.
 
-Table 20 compares the decision to switch on all 491 eligible splits. It uses the same incumbent, batch and shortlist length for both new predictors. The last two rows report changes in mean accuracy in percentage points, weighting the 35 tasks equally.
+Table 19 compares the decision to switch on all 491 eligible splits. It uses the same incumbent, batch and shortlist length for both new predictors. The last two rows report changes in mean accuracy in percentage points, weighting the 35 tasks equally.
 
 ## Reproduce the network results
 
