@@ -3,6 +3,7 @@
 Use one midpoint per linear interval. Set log subdivisions in data units and
 omit minor ticks on categories and whole counts. Use the plotted artists as
 legend handles so the rectangles, line styles and marker shapes match.
+Filled markers have no outline. Open markers use their series color.
 """
 import csv
 from itertools import zip_longest
@@ -54,8 +55,8 @@ def apply():
         "xtick.minor.width": 1.0, "ytick.minor.width": 1.0,
         "xtick.major.pad": 6, "ytick.major.pad": 6,
         "lines.linewidth": 1.8, "lines.markersize": 7,
-        "lines.markeredgewidth": 0.7, "lines.markeredgecolor": "black",
-        "scatter.edgecolors": "black",
+        "lines.markeredgewidth": 0, "lines.markeredgecolor": "auto",
+        "scatter.edgecolors": "none",
         "patch.edgecolor": "black", "patch.force_edgecolor": True, "patch.linewidth": 1.0,
         "hatch.linewidth": 1.0,
         "errorbar.capsize": 3,
@@ -64,7 +65,7 @@ def apply():
         "boxplot.capprops.linewidth": 1.5,
         "boxplot.medianprops.color": "black", "boxplot.medianprops.linewidth": 1.5,
         "boxplot.meanprops.marker": "s", "boxplot.meanprops.markersize": 5,
-        "boxplot.meanprops.markerfacecolor": "white", "boxplot.meanprops.markeredgecolor": "black",
+        "boxplot.meanprops.markerfacecolor": "0.3", "boxplot.meanprops.markeredgecolor": "none",
         "boxplot.flierprops.marker": "o", "boxplot.flierprops.markersize": 4,
         "contour.linewidth": 1.0,
         "legend.frameon": False, "legend.handlelength": 1.8,

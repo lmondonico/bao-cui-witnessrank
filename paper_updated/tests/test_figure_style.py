@@ -40,6 +40,22 @@ class FigureStyle(unittest.TestCase):
             self.assertTrue(max(ax.get_xticks(minor=True)) < max(ax.get_xticks()))
             np.testing.assert_array_equal(ax.get_yticks(minor=True), [2.5, 3.5, 4.5, 5.5])
 
+    def test_marker_edges_in_plots_and_legends(self):
+        for draw in (paper_figures.audit, paper_figures.probe_policies, paper_figures.repair,
+                     paper_figures.model_selection, paper_figures.scaling, electrolyte_figures.parity):
+            with self.subTest(figure=draw.__name__):
+                fig = self.render(draw)
+                lines = [line for ax in fig.axes for line in ax.lines]
+                lines.extend(line for legend in fig.legends for line in legend.get_lines())
+                markers = [line for line in lines if line.get_marker() in ("o", "s", "^", "D")]
+                self.assertTrue(markers)
+                for line in markers:
+                    if line.get_markerfacecolor() == "white":
+                        self.assertEqual(line.get_markeredgecolor(), line.get_color())
+                        self.assertGreater(line.get_markeredgewidth(), 0)
+                    else:
+                        self.assertEqual(line.get_markeredgewidth(), 0)
+
     def test_electrolyte_legend_matches_compared_models(self):
         for draw in (electrolyte_figures.electrolytes, electrolyte_figures.published):
             fig = self.render(draw)

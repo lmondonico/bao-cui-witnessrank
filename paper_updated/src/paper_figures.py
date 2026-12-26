@@ -72,7 +72,7 @@ def audit():
         ax_b.plot(BUDGETS, part.proxy_recall, marker=MARKER[name], color=COLOR[name],
                   lw=2.0, label=LABEL[name])
         ax_b.plot(BUDGETS, part.random_recall, marker=MARKER[name], color=GREY, markerfacecolor="white",
-                  markeredgecolor=GREY, ls="--", lw=1.5)
+                  markeredgecolor=GREY, markeredgewidth=1, ls="--", lw=1.5)
     ax_b.axvline(16, color="black", ls=":", lw=1.2, zorder=0)
     ax_b.text(16, 1.08, "$B$ = 16", ha="center", va="bottom", fontsize=14)
     budget_axis(ax_b)
@@ -102,7 +102,7 @@ def repair():
     for row, name in enumerate(rows):
         v = gain.loc[name]
         ax_b.errorbar(v.mean_difference, row, xerr=[[v.mean_difference - v.ci95_low], [v.ci95_high - v.mean_difference]],
-                      fmt=MARKER[name], color=COLOR[name], ms=9, capsize=4, lw=1.8)
+                      fmt=MARKER[name], color=COLOR[name], ms=9, capsize=4, capthick=1.2, lw=1.8)
     ax_b.axvline(0, color=GREY, ls="--", lw=1.2)
     categorical_y(ax_b, [LABEL[n] for n in rows])
     ax_b.set(xlim=(-0.05, 0.72), ylim=(-0.6, 3.6))
@@ -197,7 +197,8 @@ def probe_policies():
         for ax, column in zip(axes, ("recall", "removal")):
             ax.fill_between(BUDGETS, part[f"{column}_low"], part[f"{column}_high"], color=color, alpha=0.1, lw=0)
             ax.plot(BUDGETS, part[f"{column}_mean"], marker=marker, color=color, ls="--" if dashed else "-",
-                    markerfacecolor="white" if dashed else color, lw=2.0, label=label)
+                    markerfacecolor="white" if dashed else color, markeredgewidth=1 if dashed else 0,
+                    lw=2.0, label=label)
     for ax in axes:
         budget_axis(ax)
         ax.set_ylim(FRACTION_LIMITS)
@@ -256,7 +257,7 @@ def scaling():
         x = group.index.to_numpy() / 1000
         ax.set_xscale("log", base=4)
         ax.fill_between(x, low, high, color=PALE_BLUE, lw=0)
-        ax.plot(x, high, color=BLUE, marker="o", mec="k", mew=.7, label="Highest model median")
+        ax.plot(x, high, color=BLUE, marker="o", label="Highest model median")
         ax.plot(x, low, color=BLUE, marker="s", mec=BLUE, mfc="white", mew=1.6, ls="--",
                 label="Lowest model median")
         ax.set(ylim=(1.5, 6.5), yticks=range(2, 7), title=LABEL[ds], xlim=(.75, 220))
