@@ -9,16 +9,16 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
-from matplotlib.ticker import FixedLocator, NullLocator
+from matplotlib.ticker import FixedLocator, NullFormatter, NullLocator
 
 from paper_updated.src import origin_style as osty
-
-matplotlib.rcParams["lines.markeredgecolor"] = "auto"
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 FIG = ROOT / "figures"
 BUDGETS = [8, 16, 32, 64, 128, 256]
+# Keep the marks at 0 and 1 clear of the ticks on the opposite edges.
+FRACTION_LIMITS = (-0.04, 1.06)
 GREY = "#808080"
 BLUE, PALE_BLUE, ORANGE = "#1F5987", "#DFEAF2", "#F4B875"
 
@@ -29,13 +29,15 @@ MARKER = {"av_gfp": "o", "gb1": "s", "tf_bind_8": "^", "trpb": "D"}
 
 
 def save(fig, name):
-    osty.save(fig, FIG / name, None, formats=("png",))
+    osty.save(fig, FIG / name, None, formats=("pdf", "png"))
 
 
 def budget_axis(ax, label="Budget $B$"):
     ax.set_xscale("log", base=2)
     ax.set_xticks(BUDGETS, [str(b) for b in BUDGETS])
-    ax.xaxis.set_minor_locator(NullLocator())
+    # One whole-number subdivision between consecutive powers of two.
+    ax.xaxis.set_minor_locator(FixedLocator([3 * b // 2 for b in BUDGETS[:-1]]))
+    ax.xaxis.set_minor_formatter(NullFormatter())
     ax.set_xlim(6.5, 310)
     ax.set_xlabel(label)
 
@@ -67,15 +69,16 @@ def audit():
 
     for name in order:
         part = recall[recall.landscape.eq(name)]
-        ax_b.plot(BUDGETS, part.proxy_recall, marker=MARKER[name], color=COLOR[name], lw=2.0)
+        ax_b.plot(BUDGETS, part.proxy_recall, marker=MARKER[name], color=COLOR[name],
+                  lw=2.0, label=LABEL[name])
         ax_b.plot(BUDGETS, part.random_recall, marker=MARKER[name], color=GREY, markerfacecolor="white",
                   markeredgecolor=GREY, ls="--", lw=1.5)
     ax_b.axvline(16, color="black", ls=":", lw=1.2, zorder=0)
-    ax_b.text(16, 1.03, "$B$ = 16", ha="center", va="bottom", fontsize=14)
+    ax_b.text(16, 1.08, "$B$ = 16", ha="center", va="bottom", fontsize=14)
     budget_axis(ax_b)
-    ax_b.set(ylim=(0, 1.02), ylabel="Certification recall")
-    handles = [Line2D([], [], color=COLOR[n], marker=MARKER[n], lw=2.0, label=LABEL[n]) for n in order]
-    handles.append(Line2D([], [], color=GREY, ls="--", lw=1.5, label="random order"))
+    ax_b.set(ylim=FRACTION_LIMITS, ylabel="Certification recall")
+    handles, _ = ax_b.get_legend_handles_labels()
+    handles.append(Line2D([], [], color=GREY, ls="--", lw=1.5, label="Random order"))
     fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, -0.02), ncols=5, columnspacing=1.6)
     fig.subplots_adjust(bottom=0.25)
     osty.panel_labels([ax_a, ax_b])
@@ -90,11 +93,10 @@ def repair():
     for name in LANDSCAPES:
         part = removal[removal.landscape.eq(name)]
         ax_a.fill_between(BUDGETS, part["low"], part["high"], color=COLOR[name], alpha=0.12, lw=0)
-        ax_a.plot(BUDGETS, part["mean"], marker=MARKER[name], color=COLOR[name], lw=2.0)
-    ax_a.axhline(0, color=GREY, ls="--", lw=1.2)
-    ax_a.text(9, 0.035, "no improvement", color="0.3", fontsize=13)
+        ax_a.plot(BUDGETS, part["mean"], marker=MARKER[name], color=COLOR[name],
+                  lw=2.0, label=LABEL[name])
     budget_axis(ax_a)
-    ax_a.set(ylim=(-0.03, 1.0), ylabel="Mean $L_B / G_{\\mathrm{verifier}}$")
+    ax_a.set(ylim=(0, 1.0), ylabel="Mean $L_B / G_{\\mathrm{verifier}}$")
 
     rows = LANDSCAPES[::-1]
     for row, name in enumerate(rows):
@@ -102,12 +104,10 @@ def repair():
         ax_b.errorbar(v.mean_difference, row, xerr=[[v.mean_difference - v.ci95_low], [v.ci95_high - v.mean_difference]],
                       fmt=MARKER[name], color=COLOR[name], ms=9, capsize=4, lw=1.8)
     ax_b.axvline(0, color=GREY, ls="--", lw=1.2)
-    ax_b.text(0.02, 3.42, "no difference", color="0.3", fontsize=13, va="center")
     categorical_y(ax_b, [LABEL[n] for n in rows])
-    ax_b.set(xlim=(-0.08, 0.71), ylim=(-0.6, 3.7))
+    ax_b.set(xlim=(-0.05, 0.72), ylim=(-0.6, 3.6))
     ax_b.set_xlabel("Gain in regret removed\n(top-$B$ over random, $B$ = 256)")
-    handles = [Line2D([], [], color=COLOR[n], marker=MARKER[n], lw=2.0, label=LABEL[n]) for n in LANDSCAPES]
-    fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, -0.02), ncols=4, columnspacing=1.6)
+    fig.legend(loc="lower center", bbox_to_anchor=(0.5, -0.02), ncols=4)
     fig.subplots_adjust(bottom=0.3)
     osty.panel_labels([ax_a, ax_b])
     save(fig, "figA_certified_repair")
@@ -157,6 +157,7 @@ def model_selection():
               ("$R^2$ on 16 examples", "#555555", "s"),
               ("$R^2$ on all validation examples", "#225C92", "^")]
     fig, axes = plt.subplots(1, 2, figsize=(12.0, 4.6), sharey=True, gridspec_kw={"wspace": 0.06})
+    handles = []
     for ax, (study, title) in zip(axes, [("existing", "Choosing among four models"),
                                          ("newcomer", "Screening a new model")]):
         ax.axhline(0, color="#555555", lw=1.1)
@@ -165,17 +166,20 @@ def model_selection():
             part = cases[cases.study.eq(study) & cases.landscape.eq(name)]
             share, se = gain_statistics(part, rng)
             for j, (label, color, marker) in enumerate(styles):
-                ax.errorbar(i + (j - 1) * 0.22, 100 * share[j], yerr=100 * se[j],
-                            fmt=marker, ms=8, color=color, mec=color, elinewidth=1.9,
-                            capsize=4, capthick=1.6, label=label if i == 0 else None)
+                points, _, _ = ax.errorbar(i + (j - 1) * 0.22, 100 * share[j], yerr=100 * se[j],
+                                           fmt=marker, ms=8, color=color, elinewidth=1.9,
+                                           capsize=4, capthick=1.6)
+                if ax is axes[0] and i == 0:
+                    points.set_label(label)
+                    handles.append(points)
         ax.set_xticks(range(len(names)), [LABEL[n] for n in names])
         ax.xaxis.set_minor_locator(NullLocator())
         ax.set_xlim(-0.5, len(names) - 0.5)
         ax.set_title(title, fontsize=16)
     axes[0].set_ylim(-55, 110)
-    axes[0].set_yticks([-50, -25, 0, 25, 50, 75, 100])
+    axes[0].set_yticks(range(-40, 101, 20))
     axes[0].set_ylabel("Available gain recovered (%)")
-    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncols=3)
+    fig.legend(handles=handles, loc="lower center", ncols=3, handlelength=1)
     fig.subplots_adjust(bottom=0.24)
     osty.panel_labels(axes)
     save(fig, "fig3_model_selection")
@@ -183,9 +187,9 @@ def model_selection():
 
 def probe_policies():
     table = pd.read_csv(DATA / "figA_probe_policies.csv")
-    policies = {"top_b": ("top-$B$", "#1F77B4", "o"), "local_neighborhood": ("local neighborhood", "#FF7F0E", "s"),
-                "ensemble_disagreement": ("disagreement", "#2CA02C", "^"),
-                "diversity_high_ranked": ("diversity", "#9467BD", "D"), "random": ("random", GREY, "o")}
+    policies = {"top_b": ("Top-$B$", "#1F77B4", "o"), "local_neighborhood": ("Local neighborhood", "#FF7F0E", "s"),
+                "ensemble_disagreement": ("Disagreement", "#2CA02C", "^"),
+                "diversity_high_ranked": ("Diversity", "#9467BD", "D"), "random": ("Random", GREY, "o")}
     fig, axes = plt.subplots(1, 2, figsize=(12.0, 4.6), gridspec_kw={"wspace": 0.3})
     for policy, (label, color, marker) in policies.items():
         part = table[table.policy.eq(policy)]
@@ -193,16 +197,14 @@ def probe_policies():
         for ax, column in zip(axes, ("recall", "removal")):
             ax.fill_between(BUDGETS, part[f"{column}_low"], part[f"{column}_high"], color=color, alpha=0.1, lw=0)
             ax.plot(BUDGETS, part[f"{column}_mean"], marker=marker, color=color, ls="--" if dashed else "-",
-                    markerfacecolor="white" if dashed else color, lw=2.0)
+                    markerfacecolor="white" if dashed else color, lw=2.0, label=label)
     for ax in axes:
         budget_axis(ax)
-        ax.set_ylim(0, 1.02)
+        ax.set_ylim(FRACTION_LIMITS)
     axes[0].set_ylabel("Certification recall")
     axes[1].set_ylabel("Mean $L_B / G_{\\mathrm{verifier}}$")
-    handles = [Line2D([], [], color=c, marker=m, ls="--" if p == "random" else "-", lw=2.0,
-                      markerfacecolor="white" if p == "random" else c, label=l)
-               for p, (l, c, m) in policies.items()]
-    fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, -0.02), ncols=5, columnspacing=1.4)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", bbox_to_anchor=(0.5, -0.02),
+               ncols=5, columnspacing=1.4)
     fig.subplots_adjust(bottom=0.27)
     osty.panel_labels(axes)
     save(fig, "figA_probe_policies")
@@ -238,7 +240,7 @@ def published_methods():
                 va="center", ha="right", fontsize=14, fontweight="bold")
     ax.legend(loc="lower center", ncols=3, bbox_to_anchor=(.5, 1.012), fontsize=14,
               handlelength=1.55, handletextpad=.52, columnspacing=1.6, borderaxespad=.25)
-    osty.save(fig, FIG / "figA_published_methods", None, formats=("pdf", "png"))
+    save(fig, "figA_published_methods")
 
 
 def scaling():
@@ -257,14 +259,17 @@ def scaling():
         ax.plot(x, high, color=BLUE, marker="o", mec="k", mew=.7, label="Highest model median")
         ax.plot(x, low, color=BLUE, marker="s", mec=BLUE, mfc="white", mew=1.6, ls="--",
                 label="Lowest model median")
-        ax.set(ylim=(1.44, 6.56), yticks=range(2, 7), title=LABEL[ds], xlim=(.75, 220))
+        ax.set(ylim=(1.5, 6.5), yticks=range(2, 7), title=LABEL[ds], xlim=(.75, 220))
+        ax.yaxis.set_minor_locator(FixedLocator([2.5, 3.5, 4.5, 5.5]))
         ax.set_xticks(x, [f"{n:.0f}" for n in x])
-        ax.xaxis.set_minor_locator(FixedLocator([2, 8, 32, 128]))
+        # The final pool sizes vary by dataset. Subdivide only the shared intervals.
+        ax.xaxis.set_minor_locator(FixedLocator([2, 8, 32]))
+        ax.xaxis.set_minor_formatter(NullFormatter())
     axes[0].set_ylabel("Median witness rank")
     axes[1].set_xlabel("Pool size (thousands of candidates)")
     fig.subplots_adjust(wspace=.11, top=.76, bottom=.21)
     fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncols=2, fontsize=14)
-    osty.save(fig, FIG / "figA_scaling_rank", None, formats=("pdf", "png"))
+    save(fig, "figA_scaling_rank")
 
 
 if __name__ == "__main__":

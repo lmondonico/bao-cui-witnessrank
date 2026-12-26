@@ -1,4 +1,4 @@
-"""Electrolyte-test figures for the arXiv version, in the style of the talk figures."""
+"""Laboratory rankings and parity plots for the electrolyte study."""
 import json
 from pathlib import Path
 
@@ -9,6 +9,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.legend_handler import HandlerTuple
+from matplotlib.patches import Patch
 from matplotlib.ticker import NullLocator
 
 from paper_updated.src import origin_style as osty
@@ -21,10 +23,11 @@ MODELS = {"attentivefp": ("AttentiveFP", "#7030A0"), "smited": ("SMI-TED-IC", "#
           "geomix": ("GeoMix", "#2F5597"), "fgcn": ("F-GCN", "#00808C"),
           "xgboost": ("XGBoost", "#843C0C"), "perform": ("PerForm", "#548235")}
 INCUMBENT, NEWCOMER = "smited", "perform"
-TOP = 7.5
+TOP = 8
+OTHER, SHORTLIST = "#D9D9D9", "#E1EAF4"
 SHORT = {"PC:DEC 1:1": "1:1", "PC:DEC 3:1": "3:1", "PC:DEC 1:3": "1:3", "2-MeTHF": "2-Me\nTHF",
          "1,2-DMB": "1,2-\nDMB", "DEGDEE": "DEG\nDEE"}
-PUBLISHED = {"geomix": ("GeoMix", "#2F5597"), "smited": ("SMI-TED-IC", "#C55A11")}
+PUBLISHED = ("geomix", "smited")
 
 
 def parity():
@@ -46,7 +49,7 @@ def parity():
     for ax in axes[:, 0]:
         ax.set_ylabel("Predicted log$_{10}$ σ")
     fig.subplots_adjust(wspace=0.08, hspace=0.12)
-    osty.save(fig, FIG / "figs_calisol_parity", None, formats=("png",))
+    osty.save(fig, FIG / "figs_calisol_parity", None, formats=("pdf", "png"))
 
 
 def first_witness(measured):
@@ -70,11 +73,11 @@ def calibration_budget(table):
 def ranking(ax, names, measured, color, budget):
     pick = measured[0]
     witness = first_witness(measured)
-    shade = ["#D9D9D9"] * len(measured)
+    shade = [OTHER] * len(measured)
     shade[0] = color
     if witness is not None:
         shade[witness] = "black"
-    ax.axvspan(-0.6, budget - 0.5, color="#E1EAF4", lw=0, zorder=0)
+    ax.axvspan(-0.6, budget - 0.5, color=SHORTLIST, lw=0, zorder=0)
     ax.bar(range(len(measured)), measured, 0.5, color=shade, edgecolor="black", lw=1.0)
     ax.axhline(pick, color=color, ls="--", lw=1.4, zorder=0.5)
     if witness is None:
@@ -85,15 +88,17 @@ def ranking(ax, names, measured, color, budget):
     ax.set_xticks(range(len(names)), [SHORT.get(n, n) for n in names], fontsize=12)
     ax.xaxis.set_minor_locator(NullLocator())
     ax.set(ylim=(0, TOP), xlim=(-0.6, len(names) - 0.4))
-    ax.set_yticks(range(0, int(TOP) + 1, 2))
+    ax.set_yticks(range(0, TOP + 1, 2))
 
 
-def legend(fig, budget):
-    keys = [("white", "black", "first choice (model color)"), ("black", "black", "first witness"),
-            ("#D9D9D9", "black", "other formulations"), ("#E1EAF4", "none", f"shortlist (B = {budget})")]
-    handles = [plt.Rectangle((0, 0), 1, 1, fc=fc, ec=ec, label=label) for fc, ec, label in keys]
-    fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.53, 0), ncols=len(handles),
-               columnspacing=1.4, fontsize=13)
+def legend(fig, budget, pair):
+    # The first bar matches its panel title. Show the two models being compared.
+    first = tuple(Patch(fc=MODELS[key][1]) for key in pair)
+    handles = [first, Patch(fc="black"), Patch(fc=OTHER), Patch(fc=SHORTLIST, ec="none")]
+    labels = ["First choice (model color)", "First witness", "Other formulations", f"Shortlist ($B$ = {budget})"]
+    fig.legend(handles, labels, handler_map={tuple: HandlerTuple(ndivide=None, pad=0)},
+               loc="lower center", bbox_to_anchor=(0.53, 0), ncols=len(handles),
+               columnspacing=1.4, fontsize=13, handlelength=1.55)
 
 
 def electrolytes():
@@ -112,15 +117,16 @@ def electrolytes():
         else:
             ax.set_ylabel("σ (mS cm$^{-1}$)")
     fig.subplots_adjust(left=0.08, right=0.98, bottom=0.1, top=0.96)
-    legend(fig, budget)
-    osty.save(fig, FIG / "fig4_electrolytes", None, formats=("png",))
+    legend(fig, budget, (INCUMBENT, NEWCOMER))
+    osty.save(fig, FIG / "fig4_electrolytes", None, formats=("pdf", "png"))
 
 
 def published():
     table = pd.read_csv(DATA / "published_weights.csv")
     budget = calibration_budget(pd.read_csv(DATA / "summary.csv"))
     fig, axes = plt.subplots(1, 2, figsize=(12.0, 3.9), gridspec_kw={"wspace": 0.08})
-    for i, (ax, (key, (label, color))) in enumerate(zip(axes, PUBLISHED.items())):
+    for i, (ax, key) in enumerate(zip(axes, PUBLISHED, strict=True)):
+        label, color = MODELS[key]
         order = table.sort_values(key, ascending=False)
         ranking(ax, order.solvent.tolist(), order.measured.to_numpy(), color, budget)
         ax.set_title(label, color=color, fontweight="bold", fontsize=14)
@@ -129,8 +135,8 @@ def published():
         else:
             ax.set_ylabel("σ (mS cm$^{-1}$)")
     fig.subplots_adjust(left=0.07, right=0.98, bottom=0.3, top=0.9)
-    legend(fig, budget)
-    osty.save(fig, FIG / "figs_published_weights", None, formats=("png",))
+    legend(fig, budget, PUBLISHED)
+    osty.save(fig, FIG / "figs_published_weights", None, formats=("pdf", "png"))
 
 
 if __name__ == "__main__":

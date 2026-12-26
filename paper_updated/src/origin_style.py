@@ -1,5 +1,9 @@
-"""OriginPro-look matplotlib style. Importing applies it; helpers cover paper sizing, panel labels,
-image axes, colorbars, double-Y axes and saving (figure files + source-data CSV)."""
+"""OriginPro style for the paper. Mirror ticks on all four sides of numeric plots.
+
+Use one midpoint per linear interval. Set log subdivisions in data units and
+omit minor ticks on categories and whole counts. Use the plotted artists as
+legend handles so the rectangles, line styles and marker shapes match.
+"""
 import csv
 from itertools import zip_longest
 from pathlib import Path
@@ -37,19 +41,20 @@ def apply():
         "xtick.labelsize": 14, "ytick.labelsize": 14, "legend.fontsize": 12,
         "figure.figsize": (5.0, 4.0),
         "figure.facecolor": "white", "axes.facecolor": "white",
-        "axes.linewidth": 1.5, "axes.grid": False,
+        "axes.linewidth": 1.5, "axes.edgecolor": "black", "axes.grid": False,
         "axes.spines.top": True, "axes.spines.right": True,
         "axes.prop_cycle": cycler(color=COLORS),
         "xtick.direction": "in", "ytick.direction": "in",
-        "xtick.top": True, "ytick.right": True,
+        "xtick.bottom": True, "xtick.top": True, "ytick.left": True, "ytick.right": True,
         "xtick.minor.visible": True, "ytick.minor.visible": True,
+        "xtick.minor.ndivs": 2, "ytick.minor.ndivs": 2,
         "xtick.major.size": 7, "ytick.major.size": 7,
         "xtick.minor.size": 4, "ytick.minor.size": 4,
         "xtick.major.width": 1.5, "ytick.major.width": 1.5,
         "xtick.minor.width": 1.0, "ytick.minor.width": 1.0,
         "xtick.major.pad": 6, "ytick.major.pad": 6,
         "lines.linewidth": 1.8, "lines.markersize": 7,
-        "lines.markeredgewidth": 1.0, "lines.markeredgecolor": "black",
+        "lines.markeredgewidth": 0.7, "lines.markeredgecolor": "black",
         "scatter.edgecolors": "black",
         "patch.edgecolor": "black", "patch.force_edgecolor": True, "patch.linewidth": 1.0,
         "hatch.linewidth": 1.0,
@@ -62,7 +67,9 @@ def apply():
         "boxplot.meanprops.markerfacecolor": "white", "boxplot.meanprops.markeredgecolor": "black",
         "boxplot.flierprops.marker": "o", "boxplot.flierprops.markersize": 4,
         "contour.linewidth": 1.0,
-        "legend.frameon": False, "legend.handlelength": 2.0,
+        "legend.frameon": False, "legend.handlelength": 1.8,
+        "legend.handletextpad": 0.55, "legend.columnspacing": 1.6,
+        "legend.numpoints": 1, "legend.scatterpoints": 1,
         "savefig.dpi": 600, "savefig.bbox": "tight",
         "pdf.fonttype": 42, "ps.fonttype": 42, "svg.fonttype": "none",
     })
@@ -126,7 +133,9 @@ def save(fig, stem, data, formats=("pdf", "svg", "png")):
     stem.parent.mkdir(parents=True, exist_ok=True)
     zlabels = [ax.zaxis.label for ax in fig.axes if ax.name == "3d"]
     for ext in formats:
-        fig.savefig(stem.parent / f"{stem.name}.{ext}", bbox_extra_artists=zlabels or None)
+        metadata = {"CreationDate": None} if ext == "pdf" else None
+        fig.savefig(stem.parent / f"{stem.name}.{ext}", bbox_extra_artists=zlabels or None,
+                    metadata=metadata)
     if data is not None:
         write_csv(data, stem.parent / f"{stem.name}.csv")
     plt.close(fig)

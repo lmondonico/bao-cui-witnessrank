@@ -36,7 +36,7 @@ def replacements():
     counts = comparison_counts()
     panels = [
         ("Protein and DNA", ["TF-Bind-8", "TrpB", "GB1"]),
-        ("Network search", ["Network ensemble", "TabICLv2"]),
+        ("Neural network tuning", ["Network ensemble", "TabICLv2"]),
     ]
     fig, axes = plt.subplots(2, 1, sharex=True, figsize=(11, 5.4),
                              gridspec_kw={"height_ratios": [3, 2], "hspace": .50})
@@ -56,10 +56,11 @@ def replacements():
                   for name, n in totals.items()]
         ax.set_yticks(y, labels)
         ax.yaxis.set_minor_locator(NullLocator())
-        ax.set(xlim=(0, 100), ylim=(len(rows) - .46, -.54))
+        ax.set(xlim=(0, 100), xticks=range(0, 101, 20), ylim=(len(rows) - .5, -.5))
         ax.set_title(title, pad=8)
     axes[1].set_xlabel("Share of splits (%)")
-    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncols=3, fontsize=14)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncols=3, fontsize=14,
+               handlelength=1.55)
     origin_style.panel_labels(axes)
     origin_style.save(fig, FIG / "fig_replacement", None, formats=("pdf", "png"))
 

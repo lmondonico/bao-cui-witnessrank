@@ -26,7 +26,7 @@ The network report reads the saved scores for all six predictors. It gives held-
 
 ## Rebuild the figures
 
-Figure 1 is the original workshop schematic. These commands redraw Figures 2–11 from the saved study results.
+Figure 1 is the original workshop schematic. These commands redraw Figures 2–11 from the saved results, producing PDFs for the paper and PNG previews. The [shared plotting style](paper_updated/src/origin_style.py) sets the fonts, axes, ticks and legends.
 
 ```bash
 python -m paper_updated.src.paper_figures

@@ -83,18 +83,16 @@ candidates must be tested in order, starting with the model's first choice,
 to improve on that choice by more than a specified margin. On a measured
 batch, the protocol rounds up the mean finite witness rank to set a common
 shortlist length and selects the model whose shortlist yields the best
-outcomes. Across four protein and DNA
-datasets, median finite witness ranks ranged from three to five.
-On two protein datasets, the protocol selected
-a model with the best held-out result in 19 of 30 splits, compared with
-12 for selection by validation accuracy. In a wet-lab study of battery
-electrolytes, we used a single batch to select a model and evaluate a
-new one. The same comparison applies to neural network tuning, where
-models rank hyperparameter settings by predicted accuracy and each test
-costs one training run. We examined cases
-where a new predictor had lower error than all four existing models.
-At equal budgets, an ensemble improved on the selected model's best
-network in 19\% of these cases and a pretrained predictor in 45\%.
+outcomes. Across four protein and DNA datasets, median finite witness
+ranks ranged from three to five. On two protein datasets, the protocol
+selected a model with the best held-out result in 19 of 30 splits,
+compared with 12 for selection by validation accuracy. We then compared
+the selected model with a more accurate one at the same testing budget.
+In a wet-lab study of battery electrolytes, both models recommended the
+two most conductive formulations. We repeated the comparison in neural
+network tuning, where each set of hyperparameters costs one training run.
+Even when a new predictor had lower error than all four existing models,
+its shortlist yielded a more accurate network in fewer than half the cases.
 \end{abstract}
 
 \section{Introduction}
@@ -325,7 +323,7 @@ a factor of 1.68 on avGFP, 8.60 on TF-Bind-8, 7.39 on GB1 and 3.77 on TrpB.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\linewidth]{figures/fig2_audit.png}
+  \includegraphics[width=\linewidth]{figures/fig2_audit.pdf}
   \caption{\textbf{Testing in proxy order finds witnesses sooner than random sampling.}
   \emph{(a)} Cells count audits by witness rank at $\Delta=0.05\,\mathrm{SD}$. Shading shows
   each count as a fraction of the audits with a witness in that row (total in parentheses).
@@ -540,7 +538,7 @@ the most conductive formulation first.
 
 \begin{figure}[!htbp]
   \centering
-  \includegraphics[width=0.98\linewidth]{figures/fig4_electrolytes.png}
+  \includegraphics[width=0.98\linewidth]{figures/fig4_electrolytes.pdf}
   \caption{\textbf{The incumbent and the new model both recommend the two most conductive mixtures.}
   Each panel shows the nine measured conductivities in predicted order.
   Shading marks the shortlist. The colored bar and dashed line mark the
@@ -1172,7 +1170,7 @@ onward (Figure~\ref{fig:probe-policies}).
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.96\linewidth]{figures/figA_probe_policies.png}
+  \includegraphics[width=0.96\linewidth]{figures/figA_probe_policies.pdf}
   \caption{\textbf{Testing in predicted order found a witness in all 60 cases by $B=64$.}
   All policies test the nomination first without repeats. Top-$B$ follows predicted order.
   \emph{(a)} Recall at $\Delta=0$. \emph{(b)} Mean fraction of regret removed,
@@ -1187,7 +1185,7 @@ Across 248 suboptimal nominations, testing the top 256 removed
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.94\linewidth]{figures/figA_certified_repair.png}
+  \includegraphics[width=0.94\linewidth]{figures/figA_certified_repair.pdf}
   \caption{\textbf{Predicted order removed more regret than random sampling on all four datasets.}
   \emph{(a)} Mean $\LB/\gver$ with 95\% bootstrap intervals.
   \emph{(b)} Mean gain over random order at $B=256$ with 95\% $t$ intervals
@@ -1416,7 +1414,7 @@ In the replacement study this measure includes the initial choice of incumbent.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\linewidth]{figures/fig3_model_selection.png}
+  \includegraphics[width=\linewidth]{figures/fig3_model_selection.pdf}
   \caption{\textbf{The protocol recovered more than half of the available
   gain on both protein datasets.} Zero denotes random model selection and
   100\% the best of four shortlists on each split. The two $R^2$ rules use
@@ -1547,7 +1545,7 @@ XGBoost & 0.950 & $0.946\pm0.004$ \\
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\linewidth]{figures/figs_calisol_parity.png}
+  \includegraphics[width=\linewidth]{figures/figs_calisol_parity.pdf}
   \caption{\textbf{PerForm had the highest test $R^2$ on CALiSol-23.}
   Each point compares the mean prediction over five folds with the measured value of
   $\log_{10}\sigma$, where $\sigma$ is ionic conductivity in mS\,cm$^{-1}$.
@@ -1657,7 +1655,7 @@ Both fell short of the incumbent's 5.91\,mS\,cm$^{-1}$ (Table~\ref{tab:screening
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.96\linewidth]{figures/figs_published_weights.png}
+  \includegraphics[width=0.96\linewidth]{figures/figs_published_weights.pdf}
   \caption{\textbf{Neither published checkpoint ranked the most conductive mixture in its top three.}
   Bars show measured conductivity $\sigma$ in predicted order. Shading marks the top three.
   The colored bar and dashed line give the first choice's conductivity, and the black bar
