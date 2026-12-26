@@ -86,13 +86,13 @@ shortlist length and selects the model whose shortlist yields the best
 outcomes. Across four protein and DNA datasets, median finite witness
 ranks ranged from three to five. On two protein datasets, the protocol
 selected a model with the best held-out result in 19 of 30 splits,
-compared with 12 for selection by validation accuracy. We then compared
-the selected model with a more accurate one at the same testing budget.
-In a wet-lab study of battery electrolytes, both models recommended the
-two most conductive formulations. We repeated the comparison in neural
-network tuning, where each set of hyperparameters costs one training run.
-Even when a new predictor had lower error than all four existing models,
-its shortlist yielded a more accurate network in fewer than half the cases.
+compared with 12 for selection by validation accuracy. To evaluate a new
+model, the protocol reuses the original batch and testing budget. In a
+wet-lab study of battery electrolytes, the most accurate model on the
+benchmark ranked the least conductive formulation first, yet its top
+three included the most conductive one. Given the same number of training
+runs, more accurate predictors of neural network performance found better
+hyperparameter settings in fewer than half the comparisons.
 \end{abstract}
 
 \section{Introduction}
