@@ -12,7 +12,7 @@
 \vfuzz=\maxdimen
 \hbadness=10000
 
-\PassOptionsToPackage{numbers,compress}{natbib}
+\PassOptionsToPackage{numbers,sort&compress}{natbib}
 \usepackage[final,sglblindworkshop]{neurips_2026}
 \workshoptitle{Verification in the Age of AI Scientists}
 
@@ -108,9 +108,9 @@ In automated discovery, AI scientists generate
 hypotheses~\citep{lu2024ai,gottweis2026accelerating,wang2023scientific}
 and autonomous laboratories use predictive models to prioritize experiments~\citep{ruza2025autonomous}.
 In offline design, a model fitted to past measurements is a proxy for an expensive
-experiment~\citep{trabucco2022design}. When a laboratory tests only the candidates with the
-largest predicted values, a few overestimates can determine the entire set of experiments
-while having little effect on average test accuracy~\citep{smith2006optimizer,gao2023scaling}.
+experiment~\citep{trabucco2022design}. Maximizing the proxy can favor candidates whose
+scores it overestimates~\citep{smith2006optimizer,gao2023scaling}. Even when these errors
+barely affect average accuracy, they can determine which experiments a laboratory runs.
 
 The best candidate in a large pool can be \emph{hard to find} even with exact measurements
 because the laboratory can test only part of the pool. If a learned proxy is \emph{easy to fool},
@@ -142,11 +142,13 @@ descending order when the best outcomes agree. Once the batch and budget
 are fixed, a new model can enter the comparison without further measurements.
 
 The protein and DNA datasets allow us to select a model on one set of
-sequences and evaluate its recommendations on another. In a laboratory
-study of battery electrolytes~\citep{deblasio2024calisol,li2025geometric,zohair2025chemical,mondonico2026predicting},
-we use a single batch to compare a new model with the one selected from
-seven existing models. Despite their different coefficients of determination
-($R^2$), both recommend the two most conductive mixtures. In neural network
+sequences and evaluate its recommendations on another. For battery electrolytes,
+CALiSol-23~\citep{deblasio2024calisol} provides a common benchmark for
+conductivity predictors~\citep{li2025geometric,zohair2025chemical,mondonico2026predicting}.
+We use our laboratory measurements of nine formulations to compare a new
+model with the one selected from seven existing models. Despite their different
+coefficients of determination ($R^2$), both recommend the two most conductive
+mixtures. In neural network
 hyperparameter search, we repeat the comparison across 35 classification
 tasks to measure how often more accurate predictions yield a better
 network for the same number of training runs.
@@ -165,16 +167,17 @@ number of their recommendations can be tested.
 \paragraph{Decisions based on predictions.}
 The optimizer's curse describes the tendency for the largest of several noisy estimates to
 overstate the value of the selected candidate~\citep{smith2006optimizer}. Decision-focused training optimizes for downstream
-outcomes~\citep{donti2017task,elmachtoub2022smart}, and the ability to learn a decision rule can
-differ from predictive accuracy~\citep{lyu2026learnability}. Optimizing a learned reward too aggressively can lower the true
+outcomes~\citep{donti2017task,elmachtoub2022smart}. In offline design, \citet{lyu2026learnability}
+analyze how well a model distinguishes near-optimal designs from the rest.
+Optimizing a learned reward too aggressively can lower the true
 reward~\citep{gao2023scaling}, and the choice of evaluation model can change a benchmark
 ranking~\citep{surana2025overconfident}. We compare recommendations using measurements of the target
 property itself.
 
 \paragraph{Verification of ranked recommendations.}
 Best-arm identification~\citep{even2006action,audibert2010best} and two-oracle top-$k$
-certification~\citep{oettershagen2026top} seek the best candidates. Rank verification tests whether an
-observed winner is truly best~\citep{hung2019rank}, while conformal certification gives predictive
+certification~\citep{oettershagen2026top} seek the best candidates. Rank verification tests whether the
+observed winner has the highest population mean~\citep{hung2019rank}, while conformal certification gives predictive
 lower bounds~\citep{choi2026conformal}. We measure the cost of finding a single counterexample
 to a particular recommendation. Because each model sets its own reference value, a candidate
 can be a witness for one model and the first choice of another. Lexicographic precision in retrieval
@@ -521,7 +524,7 @@ The sequence studies used separate pools for model selection and evaluation.
 To illustrate what a laboratory can learn from a single measured batch, we
 compared eight predictors of electrolyte conductivity trained and tested
 on the same splits of CALiSol-23~\citep{deblasio2024calisol}.
-PerForm~\citep{mondonico2026predicting} had the highest test $R^2$ (0.986)
+On this split, PerForm~\citep{mondonico2026predicting} had the highest test $R^2$ (0.986)
 for $\log_{10}$ conductivity. We treated it as a new release and used the
 other seven models to set the budget and select the incumbent.
 
@@ -677,6 +680,7 @@ contains the analysis code and the benchmark splits, measurements and
 model predictions for the electrolyte study (Appendix~\ref{app:wetlab}).
 
 \clearpage
+\setlength{\bibsep}{5pt plus 1pt minus 1pt}
 \bibliographystyle{unsrtnat}
 \bibliography{references,benchmarks}
 
@@ -882,8 +886,9 @@ We excluded TF-Bind-10 because conflicting labels for repeated sequences make th
 optimum depend on the order of the records. In TF-Bind-8 we removed 256 duplicate
 entries with identical scores. We excluded stop codons and unmeasured variants
 from TrpB, retained unique avGFP sequences with finite measurements and omitted
-estimated scores from GB1. For GB1, we transformed measured binding fitness $y$ to $\log(1+y)$, which preserves
-the ranking~\citep{wu2016adaptation}. We used the reported TrpB fitness~\citep{johnston2024combinatorially}, Design-Bench binding scores
+estimated scores from GB1. We transformed the measured GB1 binding fitness
+$y$~\citep{wu2016adaptation} to $\log(1+y)$, which preserves the ranking.
+We used the reported TrpB fitness~\citep{johnston2024combinatorially}, Design-Bench binding scores
 for TF-Bind-8~\citep{barrera2016survey,trabucco2022design} and ProteinGym fluorescence scores for
 avGFP~\citep{sarkisyan2016local,notin2023proteingym}.
 
@@ -1614,12 +1619,11 @@ as a 15\,mS\,cm$^{-1}$ reference. A BioLogic VSP potentiostat measured resistanc
 at 500\,kHz. We calculated conductivity as $\sigma=k/R_{\mathrm{el}}$.
 
 \paragraph{Published checkpoints as new models.}
-We evaluated the published GeoMix~\citep{li2025geometric} and
-SMI-TED-IC~\citep{zohair2025chemical} checkpoints on their respective
-CALiSol-23 test splits and obtained $R^2$ values of 0.97 and 0.94 for
-$\log_{10}$ conductivity. The authors of SMI-TED-IC fine-tuned their model
-on literature data including CALiSol-23. We then compared both checkpoints
-on the original laboratory batch at the same budget.
+In a separate evaluation on CALiSol-23, the published GeoMix~\citep{li2025geometric}
+and SMI-TED-IC~\citep{zohair2025chemical} checkpoints achieved $R^2$ values of
+0.97 and 0.94 for $\log_{10}$ conductivity, respectively. Both studies drew training
+data from CALiSol-23, and we could not verify that all evaluation records were held out.
+We compared both checkpoints on the original laboratory batch at the same budget.
 With three tests, the best conductivities on the two shortlists were 4.72 and
 4.37\,mS\,cm$^{-1}$, respectively (Figure~\ref{fig:published}, Table~\ref{tab:wetlab-published}).
 Both fell short of the incumbent's 5.91\,mS\,cm$^{-1}$ (Table~\ref{tab:screening}).
